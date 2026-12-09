@@ -168,18 +168,18 @@ test('a range inside one step recalculates its skill-up odds and only budgets re
   const plan = route('tailoring', undefined, { current: 285, target: 290 });
   assert.deepEqual(plan.steps.map(({ from, to, crafts }) => [from, to, crafts]), [[285, 290, 9]]);
   assert.deepEqual(plan.materials.map(({ id, quantity }) => [id, quantity]), [
-    [14047, 315], [14227, 18], [8170, 36], [14341, 9],
+    [14504, 1], [14047, 315], [14227, 18], [8170, 36], [14341, 9],
   ]);
   assert.equal(plan.recipeCount, 2);
   assert.equal(plan.rankFees, 0);
-  assert.equal(plan.recipeFees, 0);
-  assert.equal(plan.steps[0].alreadyLearned, true);
+  assert.equal(plan.recipeFees, 10_000);
+  assert.equal(plan.steps[0].alreadyLearned, false);
 
   const atPattern = route('tailoring', undefined, { current: 260, target: 261 });
   assert.equal(atPattern.materials.find(({ id }) => id === 14504).quantity, 1);
 });
 
-test('a range credits only crafts inside it, while earlier intermediate recipes remain available', () => {
+test('a range credits only crafts inside it and trains skipped intermediate recipes when needed', () => {
   const across = route('tailoring', undefined, { current: 205, target: 220 });
   assert.deepEqual(across.steps.map(({ from, to, crafts }) => [from, to, crafts]), [[205, 215, 17], [215, 220, 5]]);
   assert.equal(across.materials.find(({ id }) => id === 14047).quantity, 85);
@@ -188,22 +188,36 @@ test('a range credits only crafts inside it, while earlier intermediate recipes 
   const later = route('tailoring', undefined, { current: 215, target: 220 });
   assert.equal(later.materials.find(({ id }) => id === 14047).quantity, 75);
   assert.equal(later.steps[0].preparations[0].quantity, 15);
+  assert.equal(later.steps[0].preparations[0].training.fee, 10_000);
+  assert.equal(later.recipeFees, 20_000);
 });
 
-test('Budget reprices a shortened range and omits the already-learned Mithril Spurs plans', () => {
+test('Budget Tailoring includes both patterns when starting at skill 267', () => {
+  const [plan] = budgetPlans('tailoring', { current: 267, target: 300 });
+  assert.deepEqual(plan.steps.map(({ from, to, unlock }) => [from, to, unlock.items[0].id]), [
+    [267, 280, 14498], [280, 300, 14504],
+  ]);
+  assert.equal(plan.materials.find(({ id }) => id === 14498).quantity, 1);
+  assert.equal(plan.materials.find(({ id }) => id === 14504).quantity, 1);
+  assert.equal(plan.recipeFees, 10_000);
+  assert.deepEqual(plan.steps.flatMap(step => step.preparations.map(({ training }) => training?.fee)), [10_000, undefined]);
+});
+
+test('Budget reprices a shortened range and includes the Mithril Spurs plans on first use', () => {
   const plans = budgetPlans('blacksmithing', { current: 235, target: 240 });
   const quotes = completeQuotes(plans);
   quotes.set(7966, { market: 100, lowest: 160 });
   quotes.set(7912, { market: 10, lowest: 10 });
   const buy = chooseLevelingPlan(plans, quotes, 'market').plan;
   assert.equal(buy.materials.find(({ id }) => id === 7966).quantity, 24);
-  assert.equal(buy.materials.some(({ id }) => id === 7989), false);
+  assert.equal(buy.materials.find(({ id }) => id === 7989).quantity, 1);
   assert.equal(buy.recipeFees, 0);
 
   const craft = chooseLevelingPlan(plans, quotes, 'lowest').plan;
   assert.equal(craft.materials.find(({ id }) => id === 7912).quantity, 96);
+  assert.equal(craft.materials.find(({ id }) => id === 7989).quantity, 1);
   assert.equal(craft.recipeFees, 2_500);
-  assert.equal(craft.steps[0].alreadyLearned, true);
+  assert.equal(craft.steps[0].alreadyLearned, false);
 });
 
 test('skill-cap fees, tools, and validation are limited to the requested range', () => {

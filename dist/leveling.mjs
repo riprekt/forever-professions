@@ -52,11 +52,9 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
     }
 
     const { recipe: prep, fee } = option;
-    const training = learned.has(prep.id) ? null : { skill: prep.skill, fee };
-    if (training) {
-      recipeFees += fee;
-      learned.add(prep.id);
-    }
+    const training = fee && !learned.has(prep.id) ? { skill: prep.skill, fee } : null;
+    if (training) recipeFees += fee;
+    learned.add(prep.id);
     usedRecipes.add(prep.id);
 
     const crafts = Math.ceil(missing / prep.quantity);
@@ -94,8 +92,6 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
       throw new Error(`Invalid leveling step for recipe ${id} from skill ${start} to ${step.to}.`);
     }
 
-    // Earlier recipes are available, but a new range starts with an empty material stock.
-    if (start < current) learned.add(id);
     const from = Math.max(start, current);
     const to = Math.min(step.to, target);
     if (from < to) {
@@ -116,7 +112,7 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
       steps.push({ ...step, from, to, recipe, crafts, materials, unlock, fee, alreadyLearned, preparations: [...preparations.values()] });
     }
     if (prep && (craftIntermediates ? craftIntermediates.has(id) : !path.buyIntermediates)) {
-      prepRecipes.set(recipe.itemId, { recipe, fee: 0 });
+      prepRecipes.set(recipe.itemId, { recipe, fee: step.fee ?? 0 });
     }
   }
 

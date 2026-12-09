@@ -269,7 +269,7 @@ function levelingPreparations(preparations) {
 function levelingStep({ from, to, yellow, recipe, crafts, materials, preparations, unlock, fee, alreadyLearned }) {
   const source = unlock
     ? `${html(unlock.source)} · <a href="${html(unlock.link)}" target="_blank" rel="noopener">${html(unlock.items[0].name)}</a>`
-    : fee ? `Trainer · ${money(fee)}` : alreadyLearned ? 'Already learned' : 'Learned with profession';
+    : fee ? `Trainer · ${money(fee)}` : alreadyLearned ? 'Learned earlier in this route' : 'Learned with profession';
   return `<li class="leveling-step" data-leveling-step="${from}">
     <button type="button" class="leveling-skill" id="leveling-step-${from}" aria-label="Ingredients for skill ${from} to ${to}" aria-controls="leveling-materials" aria-pressed="false">${from}–${to}</button>
     <div>
@@ -332,7 +332,7 @@ function renderLevelingPath() {
       <button class="primary-button" type="submit">Update range</button>
       <button class="quiet-button" id="leveling-range-reset" type="button">Reset to 1–300</button>
       <p class="range-error" id="leveling-range-error" role="status"></p>
-      <p class="leveling-note" id="leveling-range-assumptions">The estimate starts with an empty inventory and assumes earlier route recipes are learned.</p>
+      <p class="leveling-note" id="leveling-range-assumptions">The estimate starts with an empty inventory and includes recipe costs for this range.</p>
     </form>
     <div class="leveling-route-choices" role="group" aria-label="Choose a leveling route">${choices}</div>
     <div class="leveling-intro">
