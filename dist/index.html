@@ -63,27 +63,26 @@
           <kbd aria-hidden="true">/</kbd>
         </div>
         <label class="filter-field"><span class="sr-only">Recipe category</span><select id="category"><option value="">All categories</option></select></label>
-        <label class="filter-field"><span class="sr-only">Profitability</span><select id="profit-filter"><option value="">All profitability</option><option value="profitable">Profitable</option><option value="priced">Fully priced</option><option value="unpriced">Unavailable profit</option></select></label>
+        <label class="filter-field"><span class="sr-only">Profitability</span><select id="profit-filter"><option value="">All profitability</option><option value="profitable">Profitable (either method)</option><option value="priced">Any profit estimate</option><option value="unpriced">Profit unavailable</option></select></label>
       </div>
-      <div class="filter-options">
-        <fieldset class="cost-mode">
-          <legend class="sr-only">Material sourcing for ledger estimates</legend>
-          <label><input type="radio" name="cost-mode" value="buy" id="mode-buy"><span>Buy all</span></label>
-          <label><input type="radio" name="cost-mode" value="plan" id="mode-plan" checked><span>Buy or craft</span></label>
-        </fieldset>
-        <label class="legacy-control" id="legacy-control" hidden><input type="checkbox" id="include-legacy"> Include legacy recipes</label>
-      </div>
+      <label class="legacy-control" id="legacy-control" hidden><input type="checkbox" id="include-legacy"> Include legacy recipes</label>
 
       <div class="table-shell">
-        <table>
-          <caption class="sr-only">Tailoring recipes and estimated auction house profit per craft</caption>
+        <table class="recipe-table">
+          <caption class="sr-only">Tailoring recipe material costs and estimated net profit per craft for both sourcing methods</caption>
           <thead><tr>
-            <th scope="col" data-column="name"><button data-sort="name" type="button">Recipe <i></i></button></th>
-            <th scope="col" data-column="skill"><button data-sort="skill" type="button">Skill <i></i></button></th>
-            <th scope="col" data-column="cost"><button data-sort="cost" type="button">Craft cost <i></i></button></th>
-            <th scope="col" data-column="revenue"><button data-sort="revenue" type="button">Sale value <i></i></button></th>
-            <th scope="col" data-column="profit" aria-sort="descending"><button data-sort="profit" type="button">Net profit <i></i></button></th>
-            <th scope="col"><span class="sr-only">Open recipe</span></th>
+            <th scope="col"><button data-sort="name" type="button">Recipe <i></i></button></th>
+            <th scope="col" class="skill-column"><button data-sort="skill" type="button">Skill <i></i></button></th>
+            <th scope="col" class="sale-column"><button data-sort="revenue" type="button">Sale value <i></i></button></th>
+            <th scope="col" class="strategy-column">
+              <span class="strategy-title">Buy all</span>
+              <div class="strategy-sorts"><button data-sort="buyProfit" type="button" aria-label="Buy all net profit">Profit <i></i></button><button data-sort="buyCost" type="button" aria-label="Buy all material cost">Cost <i></i></button></div>
+            </th>
+            <th scope="col" class="strategy-column" aria-sort="descending">
+              <span class="strategy-title">Buy or craft</span>
+              <div class="strategy-sorts"><button data-sort="planProfit" data-active-sort type="button" aria-label="Buy or craft net profit">Profit <i></i></button><button data-sort="planCost" type="button" aria-label="Buy or craft material cost">Cost <i></i></button></div>
+            </th>
+            <th scope="col" class="open-column"><span class="sr-only">Open recipe</span></th>
           </tr></thead>
           <tbody id="rows"><tr><td class="table-empty" colspan="6">Loading the Tailoring catalog…</td></tr></tbody>
         </table>

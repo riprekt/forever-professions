@@ -13,6 +13,14 @@ const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true
 const PAGE_SIZE = 12;
 const PREFERENCES = 'craft-ledger:preferences';
 const SOURCE_NAMES = { vendor: 'Vendor', market: 'Market value', lowest: 'Lowest buyout' };
+const sortValue = {
+  skill: entry => entry.recipe.skill,
+  revenue: entry => entry.buy.revenue,
+  buyProfit: entry => entry.buy.profit,
+  buyCost: entry => entry.buy.cost,
+  planProfit: entry => entry.planProfit,
+  planCost: entry => entry.plan.cost,
+};
 const preferences = loadPreferences();
 
 const state = {
@@ -22,13 +30,12 @@ const state = {
   market: null,
   controller: null,
   basis: preferences.basis === 'lowest' ? 'lowest' : 'market',
-  costMode: preferences.costMode === 'buy' ? 'buy' : 'plan',
   fee: 0.05,
   query: '',
   category: '',
   profitFilter: '',
   includeLegacy: false,
-  sort: 'profit',
+  sort: 'planProfit',
   direction: -1,
   page: 1,
   activeRecipe: null,
@@ -89,6 +96,12 @@ function updateSettingsLabel() {
   $('settings-label').textContent = `${SOURCE_NAMES[state.basis]} · ${decimal.format(state.fee * 100)}% cut`;
 }
 
+function hasProfitEstimate({ buy, planProfit }) {
+  return Number.isFinite(buy.profit) || Number.isFinite(planProfit);
+}
+
+function isProfitable({ buy, planProfit }) { return buy.profit > 0 || planProfit > 0; }
+
 function rebuildEntries() {
   const recipes = state.catalog?.recipes ?? [];
   const quotes = state.market?.quotes;
@@ -97,13 +110,12 @@ function rebuildEntries() {
     const buy = getEconomics(recipe, quotes, { fee: state.fee, basis: state.basis });
     const plan = planMaterials(recipe);
     const planProfit = plan.cost === null || buy.net === null ? null : buy.net - plan.cost;
-    const economics = state.costMode === 'buy' ? buy : { ...buy, cost: plan.cost, profit: planProfit };
-    return { recipe, buy, plan, planProfit, economics };
+    return { recipe, buy, plan, planProfit };
   });
   const available = state.entries.filter(entry => !isLegacy(entry.recipe));
   $('total-count').textContent = state.catalog ? integer.format(available.length) : '—';
-  $('priced-count').textContent = state.market ? integer.format(available.filter(entry => entry.economics.profit !== null).length) : '—';
-  $('profit-count').textContent = state.market ? integer.format(available.filter(entry => entry.economics.profit > 0).length) : '—';
+  $('priced-count').textContent = state.market ? integer.format(available.filter(hasProfitEstimate).length) : '—';
+  $('profit-count').textContent = state.market ? integer.format(available.filter(isProfitable).length) : '—';
   updateSettingsLabel();
   renderRows();
   if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
@@ -115,23 +127,28 @@ function compareEntries(left, right) {
   if (sort === 'name') {
     result = byName.compare(left.recipe.name, right.recipe.name) * direction;
   } else {
-    const first = sort === 'skill' ? left.recipe.skill : left.economics[sort];
-    const second = sort === 'skill' ? right.recipe.skill : right.economics[sort];
+    const first = sortValue[sort](left);
+    const second = sortValue[sort](right);
     if (Number.isFinite(first) && Number.isFinite(second)) result = (first - second) * direction;
     else if (Number.isFinite(first) !== Number.isFinite(second)) result = Number.isFinite(first) ? -1 : 1;
   }
   return result || byName.compare(left.recipe.name, right.recipe.name) || left.recipe.id - right.recipe.id;
 }
 
-function matches({ recipe, economics }) {
+function matches(entry) {
+  const { recipe } = entry;
   if (!state.includeLegacy && isLegacy(recipe)) return false;
   if (state.category && categoryOf(recipe) !== state.category) return false;
-  if (state.profitFilter === 'profitable' && !(economics.profit > 0)) return false;
-  if (state.profitFilter === 'priced' && economics.profit === null) return false;
-  if (state.profitFilter === 'unpriced' && economics.profit !== null) return false;
+  if (state.profitFilter === 'profitable' && !isProfitable(entry)) return false;
+  if (state.profitFilter === 'priced' && !hasProfitEstimate(entry)) return false;
+  if (state.profitFilter === 'unpriced' && hasProfitEstimate(entry)) return false;
   if (!state.query) return true;
   const names = [recipe.name, recipe.itemId, recipe.id, ...recipe.reagents.map(reagent => reagent.name)].join(' ').toLowerCase();
   return state.query.split(/\s+/).every(term => names.includes(term));
+}
+
+function strategyCell(cost, profit) {
+  return `<td class="strategy-column"><strong class="strategy-profit ${priceColor(profit)}">${money(profit, true)}</strong><span class="strategy-cost">Cost ${money(cost)}</span></td>`;
 }
 
 function renderRows() {
@@ -141,17 +158,16 @@ function renderRows() {
   state.page = Math.min(state.page, pages);
   const start = (state.page - 1) * PAGE_SIZE;
 
-  $('rows').innerHTML = entries.slice(start, start + PAGE_SIZE).map(({ recipe, economics }) => {
-    const { cost, revenue, profit } = economics;
+  $('rows').innerHTML = entries.slice(start, start + PAGE_SIZE).map(({ recipe, buy, plan, planProfit }) => {
     const notes = [categoryOf(recipe)];
     if (recipe.quantity > 1) notes.push(`Makes ${integer.format(recipe.quantity)}`);
     if (isLegacy(recipe)) notes.push('Legacy');
-    else if (economics.reason === 'bound') notes.push('Bound');
+    else if (buy.reason === 'bound') notes.push('Bound');
     return `<tr data-id="${html(recipe.id)}">
       <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${mark(recipe)}<span><span class="item-name">${html(recipe.name)}</span><span class="item-sub">${html(notes.join(' · '))}</span></span></button></td>
-      <td>${recipe.skill == null ? '—' : integer.format(recipe.skill)}</td>
-      <td>${money(cost)}</td><td>${money(revenue)}</td><td class="${profit > 0 ? 'gain' : profit < 0 ? 'loss' : ''}"><strong>${money(profit, true)}</strong></td>
-      <td aria-hidden="true"><span class="chevron"></span></td></tr>`;
+      <td class="skill-column">${recipe.skill == null ? '—' : integer.format(recipe.skill)}</td>
+      <td class="sale-column">${money(buy.revenue)}</td>${strategyCell(buy.cost, buy.profit)}${strategyCell(plan.cost, planProfit)}
+      <td class="open-column" aria-hidden="true"><span class="chevron"></span></td></tr>`;
   }).join('') || '<tr><td class="table-empty" colspan="6">No recipes match the current filters.</td></tr>';
 
   $('result-count').textContent = entries.length ? `${integer.format(start + 1)}–${integer.format(Math.min(start + PAGE_SIZE, entries.length))} of ${integer.format(entries.length)} recipes` : '0 recipes';
@@ -159,10 +175,11 @@ function renderRows() {
   $('prev').disabled = state.page === 1;
   $('next').disabled = state.page >= pages;
 
-  for (const column of document.querySelectorAll('th[data-column]')) {
-    if (column.dataset.column === state.sort) column.setAttribute('aria-sort', state.direction === 1 ? 'ascending' : 'descending');
-    else column.removeAttribute('aria-sort');
-  }
+  document.querySelector('.recipe-table th[aria-sort]')?.removeAttribute('aria-sort');
+  document.querySelector('.recipe-table [data-active-sort]')?.removeAttribute('data-active-sort');
+  const sortButton = document.querySelector(`.recipe-table [data-sort="${state.sort}"]`);
+  sortButton.toggleAttribute('data-active-sort', true);
+  sortButton.closest('th').setAttribute('aria-sort', state.direction === 1 ? 'ascending' : 'descending');
 }
 
 function detailLine(label, value, className = '') {
@@ -178,7 +195,7 @@ function includesCooldown(reagents) {
 function comparison(entry) {
   const { buy, plan, planProfit } = entry;
   const savings = buy.cost === null || plan.cost === null ? null : buy.cost - plan.cost;
-  const selected = mode => state.costMode === mode ? ' class="active-mode"' : '';
+  const planRoi = planProfit === null || !plan.cost ? null : planProfit / plan.cost;
   let note = '';
   if (savings > 0) note = `Buy or craft saves ${money(savings)} per craft.`;
   else if (plan.usedCrafting && buy.cost === null) note = 'Crafting fills a gap in the available purchase prices.';
@@ -186,10 +203,11 @@ function comparison(entry) {
   const cooldown = includesCooldown(plan.reagents) ? '<p class="comparison-note cooldown-note">The crafting estimate includes cooldowns.</p>' : '';
   return `<div class="comparison"><table>
     <caption class="sr-only">Buy versus craft comparison per finished craft</caption>
-    <thead><tr><th scope="col">Per craft</th><th scope="col"${selected('buy')}>Buy all</th><th scope="col"${selected('plan')}>Buy or craft</th></tr></thead>
+    <thead><tr><th scope="col">Per craft</th><th scope="col">Buy all</th><th scope="col">Buy or craft</th></tr></thead>
     <tbody>
       <tr><th scope="row">Materials</th><td>${money(buy.cost)}</td><td>${money(plan.cost)}</td></tr>
       <tr><th scope="row">Net profit</th><td class="${priceColor(buy.profit)}">${money(buy.profit, true)}</td><td class="${priceColor(planProfit)}">${money(planProfit, true)}</td></tr>
+      <tr><th scope="row">Return on cost</th><td>${buy.roi === null ? '—' : percent.format(buy.roi)}</td><td>${planRoi === null ? '—' : percent.format(planRoi)}</td></tr>
     </tbody>
   </table></div>${note ? `<p class="comparison-note">${note}</p>` : ''}${cooldown}`;
 }
@@ -227,9 +245,8 @@ function materialPlan(plan) {
 function renderDetails(id) {
   const entry = state.entries.find(candidate => String(candidate.recipe.id) === id);
   if (!entry) return false;
-  const { recipe, economics, plan } = entry;
-  const { reason, cost, revenue, fee, profit, salePrice, saleSource, soldPerDay } = economics;
-  const roi = profit === null || !cost ? null : profit / cost;
+  const { recipe, buy, plan } = entry;
+  const { reason, revenue, fee, net, salePrice, saleSource, soldPerDay } = buy;
   const notes = [categoryOf(recipe), `Makes ${integer.format(recipe.quantity)}`];
   if (recipe.skill != null) notes.unshift(`Skill ${recipe.skillApproximate ? '≈' : ''}${integer.format(recipe.skill)}`);
   const warnings = [];
@@ -252,9 +269,9 @@ function renderDetails(id) {
       ${detailLine(`Sale price per item${saleBasis}`, money(salePrice))}
       ${detailLine('Gross sale value', money(revenue))}
       ${detailLine(`Auction cut (${decimal.format(state.fee * 100)}%)`, money(fee))}
-      ${detailLine('Net sale proceeds', money(economics.net))}
+      ${detailLine('Net sale proceeds', money(net))}
     </dl>
-    <p class="detail-meta">Return on cost ${roi === null ? '—' : percent.format(roi)} · Estimated sales/day ${demand}</p>
+    <p class="detail-meta">Estimated sales/day ${demand}</p>
     <h3 class="detail-heading">Material sourcing plan</h3>
     ${materials ? `<ul class="material-list">${materials}</ul>` : '<p class="muted">No item reagents listed in the game data.</p>'}
     ${recipe.station ? `<p class="detail-meta">Crafting station · ${html(recipe.station)}</p>` : ''}
@@ -357,18 +374,6 @@ async function loadCatalog() {
 
 function resetPage() { state.page = 1; renderRows(); }
 
-for (const input of document.querySelectorAll('input[name="cost-mode"]')) {
-  input.checked = input.value === state.costMode;
-  input.addEventListener('change', () => {
-    if (!input.checked) return;
-    state.costMode = input.value;
-    preferences.costMode = state.costMode;
-    savePreferences();
-    state.page = 1;
-    rebuildEntries();
-  });
-}
-
 $('search').addEventListener('input', event => { state.query = event.target.value.trim().toLowerCase(); resetPage(); });
 $('category').addEventListener('change', event => { state.category = event.target.value; resetPage(); });
 $('profit-filter').addEventListener('change', event => { state.profitFilter = event.target.value; resetPage(); });
@@ -381,7 +386,8 @@ $('next').addEventListener('click', () => { state.page += 1; renderRows(); $('le
 for (const button of document.querySelectorAll('[data-sort]')) {
   button.addEventListener('click', () => {
     const sort = button.dataset.sort;
-    state.direction = state.sort === sort ? -state.direction : (sort === 'name' || sort === 'skill' ? 1 : -1);
+    const ascending = sort === 'name' || sort === 'skill' || sort.endsWith('Cost');
+    state.direction = state.sort === sort ? -state.direction : ascending ? 1 : -1;
     state.sort = sort;
     resetPage();
   });
