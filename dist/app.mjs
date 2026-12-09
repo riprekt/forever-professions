@@ -1,4 +1,4 @@
-import { getEconomics, getHouses, getMarket } from './market.mjs';
+import { AUCTION_HOUSE_KEY, getEconomics, getMarket } from './market.mjs';
 import { createMaterialPlanner } from './materials.mjs';
 
 const $ = id => document.getElementById(id);
@@ -22,15 +22,13 @@ const sortValue = {
   planCost: entry => entry.plan.cost,
 };
 const preferences = loadPreferences();
+const savedFee = preferences.fees?.[AUCTION_HOUSE_KEY];
 
 const state = {
   catalog: null,
-  houses: [],
-  house: null,
   market: null,
-  controller: null,
   basis: preferences.basis === 'lowest' ? 'lowest' : 'market',
-  fee: 0.05,
+  fee: Number.isFinite(savedFee) && savedFee >= 0 && savedFee <= 1 ? savedFee : 0.05,
   query: '',
   category: '',
   profitFilter: '',
@@ -85,11 +83,6 @@ function mark(recipe) {
   else if (/material|thread|bolt|reagent/.test(category)) { kind = 'materials'; symbol = '▧'; }
   else if (/armor|gear|robe|vest|glove|pant|boot|head|shoulder|bracer|belt|cloak|set/.test(category)) { kind = 'armor'; symbol = '♜'; }
   return `<span class="item-mark" data-kind="${kind}" aria-hidden="true">${symbol}</span>`;
-}
-
-function getDefaultFee(house) {
-  const saved = preferences.fees?.[house?.key];
-  return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : house?.fee ?? 0.05;
 }
 
 function updateSettingsLabel() {
@@ -279,81 +272,28 @@ function renderDetails(id) {
   return true;
 }
 
-function houseName(house) {
-  const region = (house.region ?? '').toUpperCase();
-  if (house.type === 'unified') return `${region} · All houses (pooled)`;
-  return `${region} · ${house.ruleset ?? `#${house.houseId}`} · ${house.name}`;
-}
-
-function setHouses(houses) {
-  state.houses = houses;
-  const select = $('house');
-  const defaultHouse = houses.find(house => house.region === 'eu' && house.houseId === 111)
-    ?? houses.find(house => house.region === 'eu' && house.type !== 'unified' && /alliance/i.test(house.name))
-    ?? houses.find(house => house.type !== 'unified') ?? houses[0];
-  const defaultKey = houses.some(house => house.key === preferences.house) ? preferences.house : defaultHouse?.key;
-  const groups = new Map();
-  for (const house of houses) {
-    const region = (house.region ?? 'Other').toUpperCase();
-    if (!groups.has(region)) groups.set(region, []);
-    groups.get(region).push(house);
-  }
-  select.innerHTML = [...groups].map(([region, entries]) => `<optgroup label="${html(region)}">${entries.map(house => `<option value="${html(house.key)}">${html(houseName(house))}</option>`).join('')}</optgroup>`).join('');
-  select.value = defaultKey;
-  select.disabled = !defaultKey;
-}
-
-async function loadMarket(key, force = false) {
-  const house = state.houses.find(candidate => candidate.key === key);
-  if (!house || !state.catalog) return;
-  state.controller?.abort();
-  const controller = new AbortController();
-  state.controller = controller;
-  if (state.house?.key !== house.key) state.market = null;
-  state.house = house;
-  state.fee = getDefaultFee(house);
-  preferences.house = key;
-  savePreferences();
+async function loadMarket(force = false) {
   $('refresh').disabled = true;
   $('refresh').setAttribute('aria-busy', 'true');
   setStatus('Loading auction prices…', 'loading');
-  rebuildEntries();
 
   try {
-    const market = await getMarket(house, state.catalog.recipes, { force, signal: controller.signal });
-    if (state.controller !== controller) return;
+    const market = await getMarket(state.catalog.recipes, { force });
     state.market = market;
     const snapshot = new Date(market.updatedAt ?? NaN);
     const date = Number.isFinite(snapshot.valueOf()) ? timestamp.format(snapshot) : null;
     const aged = date && Date.now() - snapshot.valueOf() > 3 * 60 * 60_000;
-    const pooled = house.type === 'unified' ? ' · Pooled prices' : '';
-    if (market.stale || aged) setStatus(`Older market snapshot${date ? ` · ${date}` : ''}${pooled}`, 'stale');
-    else setStatus(`${date ? `Market snapshot · ${date}` : 'Market prices loaded'}${pooled}`, 'ready');
+    if (market.stale || aged) setStatus(`Older market snapshot${date ? ` · ${date}` : ''}`, 'stale');
+    else setStatus(date ? `Market snapshot · ${date}` : 'Market prices loaded', 'ready');
   } catch (error) {
-    if (state.controller !== controller || controller.signal.aborted) return;
     const cached = state.market ? ' Showing the previous snapshot.' : ' The recipe catalog is still available.';
     setStatus(`Couldn’t load auction prices.${cached}`, 'error');
     console.warn(error);
   } finally {
-    if (state.controller === controller) {
-      $('refresh').disabled = false;
-      $('refresh').removeAttribute('aria-busy');
-      rebuildEntries();
-    }
+    $('refresh').disabled = false;
+    $('refresh').removeAttribute('aria-busy');
+    rebuildEntries();
   }
-}
-
-async function loadHouses(force = false) {
-  $('refresh').disabled = true;
-  try {
-    setHouses(await getHouses({ force }));
-  } catch (error) {
-    $('house').innerHTML = '<option>Auction houses unavailable</option>';
-    setStatus('Couldn’t connect to Forever AH. Use refresh to retry.', 'error');
-    console.warn(error);
-    return;
-  } finally { $('refresh').disabled = false; }
-  if (state.catalog) await loadMarket($('house').value, force);
 }
 
 async function loadCatalog() {
@@ -378,8 +318,7 @@ $('search').addEventListener('input', event => { state.query = event.target.valu
 $('category').addEventListener('change', event => { state.category = event.target.value; resetPage(); });
 $('profit-filter').addEventListener('change', event => { state.profitFilter = event.target.value; resetPage(); });
 $('include-legacy').addEventListener('change', event => { state.includeLegacy = event.target.checked; resetPage(); });
-$('house').addEventListener('change', event => { state.page = 1; loadMarket(event.target.value); });
-$('refresh').addEventListener('click', () => state.house ? loadMarket(state.house.key, true) : loadHouses(true));
+$('refresh').addEventListener('click', () => loadMarket(true));
 $('prev').addEventListener('click', () => { state.page -= 1; renderRows(); $('ledger').scrollIntoView({ block: 'start' }); });
 $('next').addEventListener('click', () => { state.page += 1; renderRows(); $('ledger').scrollIntoView({ block: 'start' }); });
 
@@ -421,7 +360,7 @@ $('settings-form').addEventListener('submit', event => {
   state.basis = $('basis').value;
   state.fee = $('fee').valueAsNumber / 100;
   preferences.basis = state.basis;
-  if (state.house) (preferences.fees ??= {})[state.house.key] = state.fee;
+  (preferences.fees ??= {})[AUCTION_HOUSE_KEY] = state.fee;
   savePreferences();
   state.page = 1;
   rebuildEntries();
@@ -437,7 +376,7 @@ document.addEventListener('keydown', event => {
 
 try {
   await loadCatalog();
-  await loadHouses();
+  await loadMarket();
 } catch (error) {
   $('rows').innerHTML = '<tr><td class="table-empty" colspan="6">Couldn’t load the recipe catalog. Reload the page to retry.</td></tr>';
   $('result-count').textContent = 'Catalog unavailable';

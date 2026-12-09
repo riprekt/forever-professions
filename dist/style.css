@@ -55,13 +55,13 @@ h1 { margin: .28rem 0 .45rem; font: 400 clamp(3.35rem, 6.55vw, 5.75rem)/.99 var(
 .summary { display: flex; align-items: center; }
 .summary > div { min-width: 139px; padding: 0 clamp(1.05rem,3vw,2.4rem); border-left: 1px solid var(--line); }
 .summary > div:first-child { padding-left: 0; border-left: 0; }
-.summary dt, .house-field > span { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.summary dt, .market-house > span { color: var(--muted); font-size: .875rem; white-space: nowrap; }
 .summary dd { margin-top: .06rem; font: 400 2rem/1.1 var(--serif); font-variant-numeric: tabular-nums; }
 .gain { color: var(--gain); }
 .loss { color: var(--loss); }
-.market-controls { display: flex; align-items: end; gap: .55rem; min-width: 0; }
-.house-field { display: grid; gap: .3rem; min-width: 0; }
-.house-field select { min-width: 230px; max-width: min(45vw, 340px); }
+.market-controls { display: flex; align-items: center; gap: 1rem; }
+.market-house { display: grid; gap: .12rem; }
+.market-house strong { font-size: 1rem; }
 select, .setting-field input { border: 1px solid var(--line); border-radius: 8px; background-color: var(--surface); color: var(--text); padding: .56rem 1rem; min-height: 41px; font-size: .9rem; }
 select { appearance: none; padding-right: 2.25rem; background-image: linear-gradient(45deg, transparent 49%, #b6a7b9 51%), linear-gradient(135deg, #b6a7b9 49%, transparent 51%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; text-overflow: ellipsis; }
 .icon-button { min-width: 38px; min-height: 38px; flex-shrink: 0; display: inline-grid; place-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; transition: background .15s, border-color .15s; }
@@ -202,8 +202,7 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
   .market-bar { flex-wrap: wrap; gap: 1rem; padding: 1.05rem 0; }
   .summary { width: 100%; }
   .summary > div { padding-inline: 1rem; flex: 1; }
-  .market-controls, .house-field { width: 100%; }
-  .house-field select { min-width: 0; width: 100%; max-width: none; }
+  .market-controls { width: 100%; justify-content: space-between; }
   .ledger { margin-top: 24px; }
   th, td { padding-inline: .55rem; }
   th:first-child, td:first-child { padding-left: .65rem; }

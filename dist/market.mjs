@@ -2,19 +2,10 @@ const API_ORIGIN = 'https://forever-ah.com';
 const CACHE_PREFIX = 'forever-professions:v1:';
 const REQUEST_INTERVAL = 1_050;
 const MARKET_TTL = 15 * 60_000;
-const HOUSE_TTL = 5 * 60_000;
 const FALLBACK_TTL = 24 * 60 * 60_000;
 const MAX_IDS = 100;
-const BLACKWATER_IDS = new Set([116, 117, 118, 121, 125]);
-// Auction records in the same API ruleset can belong to distinct in-game markets.
-// https://us.forums.blizzard.com/en/blizzard/t/wow-forever-auction-api-what-do-the-5-sets-of-auction-house/60822/2
-const RULESETS_BY_HOUSE = {
-  110: 'PvP', 113: 'PvP', 116: 'PvP',
-  111: 'Normal', 114: 'Normal', 117: 'Normal',
-  112: 'Hardcore', 115: 'Hardcore', 118: 'Hardcore',
-  119: 'RP', 120: 'RP', 121: 'RP',
-  123: 'RP PvP', 124: 'RP PvP', 125: 'RP PvP',
-};
+// EU Normal Horde, Blizzard auction house ID 114.
+export const AUCTION_HOUSE_KEY = '22';
 
 const memoryCache = new Map();
 let requestQueue = Promise.resolve();
@@ -30,19 +21,16 @@ function retryDelay(value) {
   return Number.isFinite(until) ? Math.max(0, until - Date.now()) : 2_000;
 }
 
-async function request(path, signal) {
+async function request(path) {
   const run = requestQueue.then(async () => {
     for (let attempt = 0; attempt < 2; attempt++) {
-      signal?.throwIfAborted();
       const wait = Math.max(0, nextRequestAt - Date.now());
       if (wait > 5_000) break;
       await delay(wait);
-      signal?.throwIfAborted();
       nextRequestAt = Date.now() + REQUEST_INTERVAL;
 
-      const timeout = AbortSignal.timeout(12_000);
       const response = await fetch(`${API_ORIGIN}${path}`, {
-        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+        signal: AbortSignal.timeout(12_000),
       });
       if (response.ok) return response.json();
       if (response.status !== 429) {
@@ -85,33 +73,6 @@ function isFresh(cached, ttl) {
   return cached && Date.now() - cached.savedAt < ttl;
 }
 
-export async function getHouses({ force = false } = {}) {
-  const cached = readCache('houses');
-  if (!force && isFresh(cached, HOUSE_TTL)) return cached.value;
-
-  try {
-    const rows = await request('/v1/houses');
-    if (!Array.isArray(rows) || !rows.length) {
-      throw new Error('Forever AH returned no auction houses.');
-    }
-    const houses = rows.map(row => ({
-      key: String(row.house_key),
-      name: row.name,
-      region: row.region,
-      type: row.house_type,
-      houseId: row.house_id,
-      ruleset: RULESETS_BY_HOUSE[row.house_id] ?? null,
-      updatedAt: row.last_snapshot,
-      fee: BLACKWATER_IDS.has(row.house_id) ? 0.15 : 0.05,
-    }));
-    writeCache('houses', houses);
-    return houses;
-  } catch (error) {
-    if (isFresh(cached, FALLBACK_TTL)) return cached.value;
-    throw error;
-  }
-}
-
 function isBound(recipe) {
   return recipe.bindOnPickup === true || (recipe.bindingKnown !== false && (recipe.tradeable === false || recipe.tradable === false));
 }
@@ -151,14 +112,10 @@ function marketResult(snapshot, cached, stale) {
   return { quotes: new Map(snapshot.entries), updatedAt: snapshot.updatedAt, cached, stale };
 }
 
-export async function getMarket(house, recipes, { force = false, onProgress, signal } = {}) {
-  signal?.throwIfAborted();
-  const houseKey = String(house?.key ?? house ?? '');
-  if (!/^\d+$/.test(houseKey)) throw new Error('Choose an auction house first.');
-
+export async function getMarket(recipes, { force = false } = {}) {
   const ids = itemIds(recipes);
   const idList = ids.join(',');
-  const key = `market:${houseKey}`;
+  const key = `market:${AUCTION_HOUSE_KEY}`;
   const stored = readCache(key);
   const cached = stored?.value?.ids === idList ? stored : null;
   if (!force && isFresh(cached, MARKET_TTL)) return marketResult(cached.value, true, false);
@@ -168,10 +125,9 @@ export async function getMarket(house, recipes, { force = false, onProgress, sig
   let updatedAt = null;
 
   try {
-    onProgress?.({ completed: 0, total });
     for (let completed = 0; completed < total; completed++) {
       const chunk = ids.slice(completed * MAX_IDS, (completed + 1) * MAX_IDS);
-      const data = await request(`/v1/houses/${houseKey}/market?ids=${chunk.join(',')}&limit=${MAX_IDS}`, signal);
+      const data = await request(`/v1/houses/${AUCTION_HOUSE_KEY}/market?ids=${chunk.join(',')}&limit=${MAX_IDS}`);
       if (!Array.isArray(data.rows) || data.total > data.rows.length) {
         throw new Error('Forever AH returned an incomplete market snapshot.');
       }
@@ -179,14 +135,11 @@ export async function getMarket(house, recipes, { force = false, onProgress, sig
         updatedAt = data.as_of;
       }
       for (const row of data.rows) quotes.set(row.item.item_id, normalizeQuote(row));
-      onProgress?.({ completed: completed + 1, total });
     }
-    signal?.throwIfAborted();
     const snapshot = { ids: idList, entries: [...quotes], updatedAt };
     writeCache(key, snapshot);
     return marketResult(snapshot, false, false);
   } catch (error) {
-    signal?.throwIfAborted();
     if (isFresh(cached, FALLBACK_TTL)) return marketResult(cached.value, true, true);
     throw error;
   }
