@@ -146,10 +146,8 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
 .item-name { display: block; font-size: .93rem; line-height: 1.25; font-weight: 700; }
 .item-sub { display: block; font-size: .78rem; color: var(--quiet); margin-top: .1rem; }
 .item-opportunity { display: block; color: var(--gold); font-variant-numeric: tabular-nums; font-size: .78rem; margin-top: .15rem; overflow-wrap: anywhere; }
-.item-mark { --item: #d8b27f; display: inline-grid; place-items: center; flex: 0 0 auto; width: 35px; height: 35px; color: var(--item); border: 1px solid color-mix(in srgb,var(--item) 30%,#302638); background: color-mix(in srgb,var(--item) 14%,#211922); border-radius: 7px; font-family: var(--serif); font-size: 1.03rem; }
-.item-mark[data-kind='bags'] { --item: #d9a787; }
-.item-mark[data-kind='armor'] { --item: #c5b4df; }
-.item-mark[data-kind='materials'] { --item: #b7c8a9; }
+.item-icon { display: block; flex: 0 0 auto; width: var(--item-icon-size, 35px); height: var(--item-icon-size, 35px); overflow: hidden; border: 1px solid #554758; background: var(--raised); border-radius: 6px; }
+.item-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price strong { font-weight: 700; }
 .price .coin { margin-left: .1em; font-weight: 600; }
@@ -175,8 +173,8 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
 .dialog-close { position: absolute; top: 1rem; right: 1rem; }
 .dialog-close .icon-button { font-size: 1.4rem; color: var(--muted); }
 .detail-title { display: flex; align-items: center; gap: .85rem; margin-right: 2.25rem; }
-.detail-title .item-mark { width: 49px; height: 49px; font-size: 1.45rem; }
-.detail-title h2 { font-size: 1.85rem; }
+.detail-title .item-icon { --item-icon-size: 49px; }
+.detail-title h2 { font-size: 1.85rem; overflow-wrap: anywhere; }
 .detail-meta { margin-top: .45rem; color: var(--muted); font-size: .9rem; }
 .detail-reason { border-left: 2px solid #a68463; padding-left: .8rem; margin: 1.4rem 0; color: var(--muted); }
 .detail-list { margin-top: 1.45rem; }
@@ -192,7 +190,12 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
 .comparison-note { margin-top: .55rem; color: var(--muted); font-size: .875rem; }
 .cooldown-note { color: var(--gold); }
 .material-list { list-style: none; padding: 0; margin: 0; }
+.material-info, .craft-input { display: flex; min-width: 0; }
+.material-info { align-items: flex-start; gap: .6rem; }
+.material-info > .item-icon { --item-icon-size: 27px; }
 .material-row small { display: block; color: var(--quiet); }
+.craft-input { align-items: center; gap: .45rem; }
+.craft-input .item-icon { --item-icon-size: 20px; border-radius: 4px; }
 .craft-step { margin: .4rem 0 .45rem; padding-left: .65rem; border-left: 1px solid #6f5445; font-size: .85rem; }
 .craft-step summary { color: var(--gold); cursor: pointer; }
 .craft-step > p { color: var(--muted); margin: .3rem 0; }
@@ -270,7 +273,8 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
   .strategy-cost { font-size: .75rem; }
   .strategy-column .price { white-space: normal; }
   .item-name { font-size: .86rem; overflow-wrap: anywhere; }
-  .recipe-table .item-mark { display: none; }
+  .recipe-button { flex-direction: column; align-items: flex-start; gap: .3rem; }
+  .recipe-button .item-icon { --item-icon-size: 24px; }
   .table-foot { padding-inline: .65rem; }
 }
 @media (max-width: 360px) {
@@ -278,7 +282,6 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
   .topbar-inner { gap: .65rem; }
   .source-link { display: none; }
   .summary > div { padding-inline: .65rem; }
-  .item-mark { display: none; }
   .comparison th, .comparison td { padding-inline: .4rem; }
   .comparison th[scope='row'] { white-space: normal; }
 }

@@ -1,3 +1,4 @@
+import itemIconFiles from './item-icons.mjs';
 import { AUCTION_HOUSE_KEY, getEconomics, getMarket } from './market.mjs';
 import { createMaterialPlanner } from './materials.mjs';
 import { getOpportunity, OPPORTUNITY_HALF_WEIGHT_VOLUME } from './opportunity.mjs';
@@ -87,14 +88,10 @@ function isLegacy(recipe) {
   return recipe.legacy === true || recipe.seasonOfDiscovery === true || recipe.availability === 'legacy';
 }
 
-function mark(recipe) {
-  const category = categoryOf(recipe).toLowerCase();
-  let kind = 'other';
-  let symbol = '✧';
-  if (/bag|container/.test(category)) { kind = 'bags'; symbol = '▣'; }
-  else if (/material|thread|bolt|reagent/.test(category)) { kind = 'materials'; symbol = '▧'; }
-  else if (/armor|gear|robe|vest|glove|pant|boot|head|shoulder|bracer|belt|cloak|set|^plate |^mail |shield/.test(category)) { kind = 'armor'; symbol = '♜'; }
-  return `<span class="item-mark" data-kind="${kind}" aria-hidden="true">${symbol}</span>`;
+function itemIcon(itemId) {
+  const file = itemIconFiles[itemId];
+  const image = file ? `<img src="https://static.icy-veins.com/wp/static/icydb/wowf/icons/${file}.webp" alt="" decoding="async" loading="lazy">` : '';
+  return `<span class="item-icon" aria-hidden="true">${image}</span>`;
 }
 
 function updateSettingsLabel() {
@@ -185,7 +182,7 @@ function renderRows() {
     else if (buy.reason === 'bound') notes.push('Bound');
     const score = opportunity.score > 0 ? `<span class="item-opportunity">Score ${html(formatOpportunity(opportunity))}</span>` : '';
     return `<tr data-id="${html(recipe.id)}">
-      <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${mark(recipe)}<span><span class="item-name">${html(recipe.name)}</span><span class="item-sub">${html(notes.join(' · '))}</span>${score}</span></button></td>
+      <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${itemIcon(recipe.itemId)}<span><span class="item-name">${html(recipe.name)}</span><span class="item-sub">${html(notes.join(' · '))}</span>${score}</span></button></td>
       <td class="skill-column">${recipe.skill == null ? '—' : integer.format(recipe.skill)}</td>
       <td class="sale-column">${money(buy.revenue)}</td><td class="volume-column">${dailyVolume(buy.soldPerDay)}</td>${strategyCell(buy.cost, buy.profit)}${strategyCell(craft.cost, craftProfit)}
       <td class="open-column" aria-hidden="true"><span class="chevron"></span></td></tr>`;
@@ -244,13 +241,17 @@ function craftSteps(reagent, parent = '') {
   return reagent.crafts.map(step => craftStep(step, `${parent}${reagent.id}.${step.recipeId}`)).join('');
 }
 
+function reagentLabel(reagent) {
+  return `${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)}`;
+}
+
 function craftStep(step, key) {
   const requirements = [];
   if (step.batches > 1 && step.cooldownSeconds) requirements.push(`${integer.format(step.batches)} crafts`);
   if (step.skill != null) requirements.push(`Skill ${integer.format(step.skill)}`);
   if (step.station) requirements.push(step.station);
   if (step.cooldownSeconds) requirements.push(`${craftingTime(step.cooldownSeconds)} cooldown per craft`);
-  const inputs = step.reagents.map(reagent => `<li>${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)} · ${money(reagent.cost)}${craftSteps(reagent, `${key}.`)}</li>`).join('');
+  const inputs = step.reagents.map(reagent => `<li><div class="craft-input">${itemIcon(reagent.id)}<span>${reagentLabel(reagent)} · ${money(reagent.cost)}</span></div>${craftSteps(reagent, `${key}.`)}</li>`).join('');
   return `<div class="craft-step"><details data-step="${html(key)}"><summary>Make ${integer.format(step.quantity)} ${html(step.name)} · ${money(step.cost)}</summary>
     ${inputs ? `<ul>${inputs}</ul>` : ''}</details>
     ${requirements.length ? `<p>${html(requirements.join(' · '))}</p>` : ''}</div>`;
@@ -263,8 +264,8 @@ function materialPlan(plan) {
     if (reagent.craftQuantity > 0) desc.push(`Craft ${integer.format(reagent.craftQuantity)}`);
     if (reagent.surplus > 0) desc.push(`${integer.format(reagent.surplus)} left over`);
     const label = desc.join(' · ') || 'Price unavailable';
-    return `<li class="material-row"><div>${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)}
-      <small>${html(label)}</small>${craftSteps(reagent)}</div><span>${money(reagent.cost)}</span></li>`;
+    return `<li class="material-row"><div class="material-info">${itemIcon(reagent.id)}<div>${reagentLabel(reagent)}
+      <small>${html(label)}</small>${craftSteps(reagent)}</div></div><span>${money(reagent.cost)}</span></li>`;
   }).join('');
 }
 
@@ -295,7 +296,7 @@ function renderDetails(id) {
   const expanded = new Set([...detail.querySelectorAll('details[open]')].map(step => step.dataset.step));
   const focusedStep = document.activeElement?.closest('summary')?.parentElement.dataset.step;
   detail.innerHTML = `
-    <div class="detail-title">${mark(recipe)}<div><h2 id="recipe-title">${html(recipe.name)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
+    <div class="detail-title">${itemIcon(recipe.itemId)}<div><h2 id="recipe-title">${html(recipe.name)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
     ${warnings.map(warning => `<p class="detail-reason">${warning}</p>`).join('')}
     ${comparison(entry)}
     <dl class="detail-list">
@@ -464,6 +465,11 @@ $('rows').addEventListener('click', event => {
 });
 $('recipe-dialog').addEventListener('close', () => { state.activeRecipe = null; });
 $('recipe-dialog').addEventListener('click', event => { if (event.target === $('recipe-dialog')) $('recipe-dialog').close(); });
+document.addEventListener('error', event => {
+  if (event.target instanceof HTMLImageElement && event.target.parentElement?.classList.contains('item-icon')) {
+    event.target.remove();
+  }
+}, true);
 
 function updateBasisHelp() {
   $('basis-help').textContent = $('basis').value === 'lowest'

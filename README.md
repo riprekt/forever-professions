@@ -6,6 +6,8 @@ The GitHub Pages workflow publishes `dist` on every push to `main`. Set **Settin
 
 Choose **Tailoring** or **Blacksmithing** in the top navigation. Both catalogs come from the WoW: Forever game client. Use **Include legacy recipes** to see Season of Discovery entries still present in the client. The build identifier is shown below the ledger.
 
+Recipe and material icons use the matching client build’s [Item](https://wago.tools/db2/Item?build=1.60.1.71346), [ItemModifiedAppearance](https://wago.tools/db2/ItemModifiedAppearance?build=1.60.1.71346), and [ItemAppearance](https://wago.tools/db2/ItemAppearance?build=1.60.1.71346) tables. Icy Veins hosts the in-game artwork.
+
 The calculator multiplies the quoted sale price by the recipe yield, then deducts the house cut and materials cost. Market value uses Forever AH’s historical estimate with lowest buyout as a fallback. Verified vendor costs are used when they are cheaper or provide the only quote. Each result estimates one craft sold as a single auction and excludes listing deposits.
 
 Each ledger row shows material cost and estimated net profit for **Buy** and **Craft**. Buy prices each direct material as a purchase. Craft makes every intermediate with a known recipe from the selected profession in whole batches and purchases the remaining materials. Open a recipe to see the reagents, stations, and cooldowns. The estimates assume the required recipes and cooldowns are available. Surplus items carry no resale credit. **Est. sold/day** shows Forever AH’s estimated daily sales, which can include cancelled listings.
