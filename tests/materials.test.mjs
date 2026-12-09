@@ -64,7 +64,8 @@ test('Craft rounds up at every level and makes the full quantity in whole batche
   const output = recipe(1, 1, [material(2, 5)]);
   const intermediate = recipe(2, 3, [material(3, 2)]);
   const nested = recipe(3, 3, [material(4, 1)]);
-  const plan = createMaterialPlanner([output, intermediate, nested], marketPrices([[2, 1], [3, 1], [4, 60]]))(output);
+  const planner = createMaterialPlanner([output, intermediate, nested], marketPrices([[2, 1], [3, 1], [4, 60]]));
+  const plan = planner(output);
 
   assert.equal(plan.cost, 120);
   const [intermediateLine] = plan.reagents;
@@ -85,6 +86,11 @@ test('Craft rounds up at every level and makes the full quantity in whole batche
   assert.equal(nestedStep.batches, 2);
   assert.equal(nestedStep.quantity, 6);
   assert.equal(nestedStep.reagents[0].buyQuantity, 2);
+
+  const twoBatches = planner(output, 2);
+  assert.equal(twoBatches.cost, 180);
+  assert.equal(twoBatches.reagents[0].quantity, 10);
+  assert.equal(twoBatches.reagents[0].crafts[0].batches, 4);
 });
 
 test('Craft leaves a missing-price intermediate unresolved without buying it', () => {

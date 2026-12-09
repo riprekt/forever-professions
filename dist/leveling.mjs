@@ -1,0 +1,180 @@
+import { priceReagent } from './market.mjs';
+
+export const FULL_LEVELING_RANGE = { current: 1, target: 300 };
+const RANK_FEES = [[1, 10], [75, 500], [150, 5_000], [225, 50_000]];
+
+export function isLevelingRange(range) {
+  const { current, target } = range ?? {};
+  return Number.isInteger(current) && Number.isInteger(target) && current >= 1 && current <= target && target <= 300;
+}
+
+function estimatedCrafts(from, to, yellow, gray) {
+  let crafts = 0;
+  for (let skill = from; skill < to; skill++) {
+    crafts += skill <= yellow ? 1 : (gray - yellow) / (gray - skill);
+  }
+  return Math.ceil(crafts);
+}
+
+function addMaterial(list, item, quantity) {
+  const previous = list.get(item.id);
+  list.set(item.id, {
+    ...item,
+    vendorBuy: item.vendorBuy ?? previous?.vendorBuy,
+    quantity: (previous?.quantity ?? 0) + quantity,
+  });
+}
+
+export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, craftIntermediates) {
+  if (!isLevelingRange(range)) throw new Error('Invalid leveling skill range.');
+  const { current, target } = range;
+  const recipesById = new Map(recipes.map(recipe => [recipe.id, recipe]));
+  const shopping = new Map();
+  const stock = new Map();
+  const prepRecipes = new Map();
+  const preparing = new Set();
+  const learned = new Set();
+  const usedRecipes = new Set();
+  const steps = [];
+  let routeSkill = 1;
+  let recipeFees = 0;
+
+  function take(item, quantity, preparations, skill) {
+    const available = stock.get(item.id) ?? 0;
+    stock.set(item.id, Math.max(0, available - quantity));
+    const missing = quantity - available;
+    if (missing <= 0) return;
+
+    const option = prepRecipes.get(item.id);
+    if (!option || option.recipe.skill > skill || preparing.has(item.id)) {
+      addMaterial(shopping, item, missing);
+      return;
+    }
+
+    const { recipe: prep, fee } = option;
+    const training = learned.has(prep.id) ? null : { skill: prep.skill, fee };
+    if (training) {
+      recipeFees += fee;
+      learned.add(prep.id);
+    }
+    usedRecipes.add(prep.id);
+
+    const crafts = Math.ceil(missing / prep.quantity);
+    preparing.add(item.id);
+    for (const reagent of prep.reagents) take(reagent, reagent.quantity * crafts, preparations, skill);
+    preparing.delete(item.id);
+    const produced = prep.quantity * crafts;
+    stock.set(item.id, produced - missing);
+    const previous = preparations.get(item.id);
+    preparations.set(item.id, {
+      id: item.id,
+      name: prep.name,
+      crafts: crafts + (previous?.crafts ?? 0),
+      quantity: produced + (previous?.quantity ?? 0),
+      training: previous?.training ?? training,
+    });
+  }
+
+  for (const { id, fee } of path.optionalPrep ?? []) {
+    if (!craftIntermediates?.has(id)) continue;
+    const recipe = recipesById.get(id);
+    if (!recipe || recipe.legacy || recipe.seasonOfDiscovery || recipe.availability !== 'observed') {
+      throw new Error(`Invalid leveling preparation recipe ${id}.`);
+    }
+    prepRecipes.set(recipe.itemId, { recipe, fee });
+  }
+
+  for (const step of path.steps) {
+    const { id, yellow, gray, prep } = step;
+    const start = routeSkill;
+    routeSkill = step.to;
+    const recipe = recipesById.get(id);
+    if (!recipe || recipe.legacy || recipe.seasonOfDiscovery || recipe.skill > start ||
+        !(step.to > start && step.to <= gray && yellow <= gray)) {
+      throw new Error(`Invalid leveling step for recipe ${id} from skill ${start} to ${step.to}.`);
+    }
+
+    // Earlier recipes are available, but a new range starts with an empty material stock.
+    if (start < current) learned.add(id);
+    const from = Math.max(start, current);
+    const to = Math.min(step.to, target);
+    if (from < to) {
+      const crafts = estimatedCrafts(from, to, yellow, gray);
+      const ingredients = new Map();
+      for (const item of recipe.reagents) addMaterial(ingredients, item, item.quantity * crafts);
+      const materials = [...ingredients.values()];
+      const preparations = new Map();
+      const alreadyLearned = learned.has(id);
+      const unlock = alreadyLearned ? null : step.unlock;
+      const fee = alreadyLearned ? 0 : (step.fee ?? 0);
+      for (const item of unlock?.items ?? []) addMaterial(shopping, item, item.quantity);
+      for (const item of materials) take(item, item.quantity, preparations, from);
+      stock.set(recipe.itemId, (stock.get(recipe.itemId) ?? 0) + recipe.quantity * crafts);
+      recipeFees += fee;
+      learned.add(id);
+      usedRecipes.add(id);
+      steps.push({ ...step, from, to, recipe, crafts, materials, unlock, fee, alreadyLearned, preparations: [...preparations.values()] });
+    }
+    if (prep && (craftIntermediates ? craftIntermediates.has(id) : !path.buyIntermediates)) {
+      prepRecipes.set(recipe.itemId, { recipe, fee: 0 });
+    }
+  }
+
+  if (routeSkill !== 300) throw new Error('The leveling path must reach skill 300.');
+  for (const item of path.tools ?? []) {
+    if (steps.some(step => !item.requiredStation || step.recipe.station === item.requiredStation)) {
+      addMaterial(shopping, item, item.quantity);
+    }
+  }
+
+  return {
+    steps,
+    materials: [...shopping.values()],
+    recipeCount: usedRecipes.size,
+    craftCount: steps.reduce((total, step) => total + step.crafts +
+      step.preparations.reduce((subtotal, prep) => subtotal + prep.crafts, 0), 0),
+    rankFees: RANK_FEES.reduce((sum, [cap, fee]) => current <= cap && cap < target ? sum + fee : sum, 0),
+    recipeFees,
+  };
+}
+
+export function buildLevelingPlans(path, recipes, range) {
+  if (path.key !== 'budget') return [buildLevelingPlan(path, recipes, range)];
+
+  const learnedPreps = path.steps.filter(step => step.prep).map(({ id }) => id);
+  const prepIds = new Set([...learnedPreps, ...(path.optionalPrep ?? []).map(({ id }) => id)]);
+  // Compare whole-route choices so each option shares its stock and one-time fees across steps.
+  const choices = [new Set(learnedPreps)];
+  for (const id of prepIds) {
+    choices.push(...choices.map(choice => {
+      const alternate = new Set(choice);
+      if (alternate.has(id)) alternate.delete(id);
+      else alternate.add(id);
+      return alternate;
+    }));
+  }
+  return choices.map(choice => buildLevelingPlan(path, recipes, range, choice));
+}
+
+export function priceLevelingPlan({ materials: list, rankFees = 0, recipeFees = 0 }, quotes, basis) {
+  const materials = list.map(item => priceReagent(item, quotes, basis));
+  const missing = materials.filter(item => item.cost === null).length;
+  const materialCost = materials.reduce((total, item) => total + (item.cost ?? 0), 0);
+  const knownCost = materialCost + rankFees + recipeFees;
+  return { materials, missing, knownCost, total: missing ? null : knownCost };
+}
+
+export function chooseLevelingPlan(plans, quotes, basis) {
+  let best;
+  for (const plan of plans) {
+    const price = priceLevelingPlan(plan, quotes, basis);
+    // Unknown prices cancel out only when both plans need exactly the same unpriced supplies.
+    const unpriced = price.materials.filter(item => item.cost === null)
+      .map(({ id, quantity }) => `${id}×${quantity}`).sort().join(',');
+    const comparable = best && unpriced === best.unpriced;
+    const cheaper = comparable && (price.knownCost < best.price.knownCost ||
+      (price.knownCost === best.price.knownCost && plan.craftCount < best.plan.craftCount));
+    if (!best || price.missing < best.price.missing || cheaper) best = { plan, price, unpriced };
+  }
+  return best;
+}

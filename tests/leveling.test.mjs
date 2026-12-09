@@ -1,0 +1,227 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { buildLevelingPlan, buildLevelingPlans, chooseLevelingPlan, isLevelingRange, priceLevelingPlan } from '../dist/leveling.mjs';
+import { getLevelingRoutes, LEVELING_PATHS } from '../dist/leveling-routes.mjs';
+import { createMaterialPlanner } from '../dist/materials.mjs';
+
+function route(profession, path = LEVELING_PATHS[profession], range) {
+  const { recipes } = JSON.parse(readFileSync(new URL(`../dist/${profession}.json`, import.meta.url)));
+  return buildLevelingPlan(path, recipes, range);
+}
+
+function budgetPlans(profession, range) {
+  const { recipes } = JSON.parse(readFileSync(new URL(`../dist/${profession}.json`, import.meta.url)));
+  const budget = getLevelingRoutes(profession).find(({ key }) => key === 'budget');
+  return buildLevelingPlans(budget, recipes, range);
+}
+
+function completeQuotes(plans) {
+  return new Map(plans.flatMap(plan => plan.materials.map(({ id }) => [id, { market: 100, lowest: 100 }])));
+}
+
+test('Tailoring reuses its own bolts and budgets raw cloth for the shortfall', () => {
+  const plan = route('tailoring');
+  const materials = new Map(plan.materials.map(item => [item.id, item.quantity]));
+  assert.equal(plan.steps.length, 14);
+  assert.equal(plan.steps.at(-1).to, 300);
+  assert.equal(plan.steps.at(-1).crafts, 67);
+  assert.deepEqual(plan.steps[1].preparations.map(item => [item.id, item.quantity]), [[2996, 33]]);
+  assert.equal(materials.has(2996), false);
+  assert.equal(materials.has(14048), false);
+  assert.equal(materials.get(2589), 470);
+  assert.equal(materials.get(14047), 3330);
+  assert.equal(materials.get(14504), 1);
+  assert.equal(plan.recipeFees, 33_450);
+});
+
+test('Blacksmithing prices the four plans, materials, hammer and training', () => {
+  const plan = route('blacksmithing');
+  assert.equal(plan.steps.length, 9);
+  assert.equal(plan.steps.at(-1).to, 300);
+  assert.equal(plan.rankFees, 55_510);
+  assert.equal(plan.recipeFees, 6_400);
+  const quantity = id => plan.materials.find(item => item.id === id)?.quantity;
+  assert.equal(quantity(12359), 1264);
+  assert.equal(quantity(5956), 1);
+  assert.deepEqual([7989, 12684, 12693, 12704].map(quantity), [1, 1, 1, 1]);
+
+  const quotes = new Map(plan.materials.map(item => [item.id, { market: 150, lowest: 100 }]));
+  const market = priceLevelingPlan(plan, quotes, 'market');
+  const lowest = priceLevelingPlan(plan, quotes, 'lowest');
+  assert.ok(market.total > lowest.total);
+  assert.equal(market.materials.find(item => item.id === 5956).cost, 18);
+
+  quotes.delete(12693);
+  const partial = priceLevelingPlan(plan, quotes, 'lowest');
+  assert.equal(partial.missing, 1);
+  assert.equal(partial.total, null);
+  assert.equal(partial.knownCost, lowest.total - 100);
+});
+
+test('a selected step prices its direct ingredients without unrelated materials or training', () => {
+  const plan = route('tailoring');
+  const step = plan.steps.find(step => step.from === 30);
+  const quotes = new Map([[2996, { market: 20 }]]);
+  const priced = priceLevelingPlan(step, quotes, 'market');
+  assert.deepEqual(priced.materials.map(({ id, quantity }) => [id, quantity]), [[2996, 63], [2320, 63]]);
+  assert.equal(priced.total, 1890);
+  assert.equal(priceLevelingPlan(plan, quotes, 'market').total, null);
+});
+
+test('Runecloth Shoulders can price bolts and the raw cloth for the whole range independently', () => {
+  const { recipes } = JSON.parse(readFileSync(new URL('../dist/tailoring.json', import.meta.url)));
+  const step = buildLevelingPlan(LEVELING_PATHS.tailoring, recipes).steps.at(-1);
+  const quotes = new Map([
+    [14048, { market: 100 }], [14047, { market: 9 }],
+    [14227, { market: 13 }], [8170, { market: 7 }], [14341, { market: 19 }],
+  ]);
+  const buy = () => priceLevelingPlan(step, quotes, 'market');
+  const craft = () => createMaterialPlanner(recipes, quotes)(step.recipe, step.crafts);
+  const buyCost = buy().total;
+  const craftCost = craft().cost;
+  const bolts = craft().reagents.find(item => item.id === 14048);
+  assert.equal(bolts.quantity, 469);
+  assert.equal(bolts.crafts[0].reagents[0].id, 14047);
+  assert.equal(bolts.crafts[0].reagents[0].quantity, 2345);
+  assert.equal(buyCost - craftCost, 469 * 100 - 2345 * 9);
+
+  quotes.delete(14048);
+  assert.equal(buy().total, null);
+  assert.equal(craft().cost, craftCost);
+  quotes.set(14048, { market: 100 });
+  quotes.delete(14047);
+  assert.equal(buy().total, buyCost);
+  assert.equal(craft().cost, null);
+});
+
+test('the alternative routes reach 300 with distinct cost and craft tradeoffs', () => {
+  for (const profession of ['tailoring', 'blacksmithing']) {
+    const [simple, budget, fastest] = getLevelingRoutes(profession).map(path => route(profession, path));
+    for (const plan of [simple, budget, fastest]) {
+      assert.equal(plan.steps[0].from, 1);
+      assert.equal(plan.steps.at(-1).to, 300);
+    }
+    assert.ok(simple.recipeCount < budget.recipeCount && simple.recipeCount < fastest.recipeCount);
+    assert.ok(fastest.craftCount < Math.min(simple.craftCount, budget.craftCount));
+    if (profession === 'tailoring') {
+      assert.ok(fastest.materials.some(item => item.id === 14048));
+      assert.ok(budget.materials.some(item => item.id === 14498));
+    } else {
+      const repeats = budget.steps.filter(step => step.alreadyLearned).map(({ id, fee, unlock }) => [id, fee, unlock]);
+      assert.deepEqual(repeats, [[2668, 0, null], [9964, 0, null]]);
+      assert.equal(budget.materials.find(item => item.id === 7989).quantity, 1);
+      assert.ok(fastest.materials.some(item => item.id === 12713));
+    }
+  }
+});
+
+test('Budget Tailoring can buy one intermediate and craft another after crediting skill-up crafts', () => {
+  const plans = budgetPlans('tailoring');
+  const quotes = completeQuotes(plans);
+  quotes.set(2589, { market: 10, lowest: 10 });
+  quotes.set(14047, { market: 40, lowest: 10 });
+  quotes.set(14048, { market: 100, lowest: 90 });
+  const market = chooseLevelingPlan(plans, quotes, 'market');
+  const quantities = ({ materials }) => new Map(materials.map(({ id, quantity }) => [id, quantity]));
+  const purchases = quantities(market.plan);
+  assert.equal(purchases.get(2589), 470);
+  assert.equal(purchases.has(2996), false);
+  assert.equal(purchases.get(14047), 85);
+  assert.equal(purchases.get(14048), 583);
+  assert.ok(market.price.total < priceLevelingPlan(plans[0], quotes, 'market').total);
+
+  const lowest = quantities(chooseLevelingPlan(plans, quotes, 'lowest').plan);
+  assert.equal(lowest.get(14047), 3_000);
+  assert.equal(lowest.has(14048), false);
+
+  quotes.delete(14504);
+  const partial = chooseLevelingPlan(plans, quotes, 'market');
+  assert.equal(partial.price.total, null);
+  assert.equal(partial.plan, market.plan);
+  quotes.delete(14048);
+  const missingBolts = chooseLevelingPlan(plans, quotes, 'market');
+  assert.equal(quantities(missingBolts.plan).get(14047), 3_000);
+  assert.equal(missingBolts.price.missing, 1);
+});
+
+test('Budget Blacksmithing accounts for the one-time training fee across both Mithril Spurs steps', () => {
+  const plans = budgetPlans('blacksmithing');
+  const quotes = completeQuotes(plans);
+  quotes.set(7966, { market: 80, lowest: 80 });
+  quotes.set(7912, { market: 10, lowest: 11 });
+  const market = chooseLevelingPlan(plans, quotes, 'market');
+  const { plan } = market;
+  assert.equal(plan.recipeFees, plans[0].recipeFees + 2_500);
+  assert.equal(plan.recipeCount, plans[0].recipeCount + 1);
+  assert.equal(plan.craftCount, plans[0].craftCount + 69);
+  assert.equal(plan.materials.find(({ id }) => id === 7912).quantity, 306);
+  assert.equal(plan.materials.some(({ id }) => id === 7966), false);
+  assert.equal(priceLevelingPlan(plans[0], quotes, 'market').total - market.price.total, 260);
+  assert.deepEqual(plan.steps.flatMap(step => step.preparations.map(({ quantity, training }) => [quantity, training?.fee])), [
+    [45, 2_500], [24, undefined],
+  ]);
+  assert.equal(chooseLevelingPlan(plans, quotes, 'lowest').plan, plans[0]);
+});
+
+test('a range inside one step recalculates its skill-up odds and only budgets remaining supplies', () => {
+  const plan = route('tailoring', undefined, { current: 285, target: 290 });
+  assert.deepEqual(plan.steps.map(({ from, to, crafts }) => [from, to, crafts]), [[285, 290, 9]]);
+  assert.deepEqual(plan.materials.map(({ id, quantity }) => [id, quantity]), [
+    [14047, 315], [14227, 18], [8170, 36], [14341, 9],
+  ]);
+  assert.equal(plan.recipeCount, 2);
+  assert.equal(plan.rankFees, 0);
+  assert.equal(plan.recipeFees, 0);
+  assert.equal(plan.steps[0].alreadyLearned, true);
+
+  const atPattern = route('tailoring', undefined, { current: 260, target: 261 });
+  assert.equal(atPattern.materials.find(({ id }) => id === 14504).quantity, 1);
+});
+
+test('a range credits only crafts inside it, while earlier intermediate recipes remain available', () => {
+  const across = route('tailoring', undefined, { current: 205, target: 220 });
+  assert.deepEqual(across.steps.map(({ from, to, crafts }) => [from, to, crafts]), [[205, 215, 17], [215, 220, 5]]);
+  assert.equal(across.materials.find(({ id }) => id === 14047).quantity, 85);
+  assert.deepEqual(across.steps[1].preparations, []);
+
+  const later = route('tailoring', undefined, { current: 215, target: 220 });
+  assert.equal(later.materials.find(({ id }) => id === 14047).quantity, 75);
+  assert.equal(later.steps[0].preparations[0].quantity, 15);
+});
+
+test('Budget reprices a shortened range and omits the already-learned Mithril Spurs plans', () => {
+  const plans = budgetPlans('blacksmithing', { current: 235, target: 240 });
+  const quotes = completeQuotes(plans);
+  quotes.set(7966, { market: 100, lowest: 160 });
+  quotes.set(7912, { market: 10, lowest: 10 });
+  const buy = chooseLevelingPlan(plans, quotes, 'market').plan;
+  assert.equal(buy.materials.find(({ id }) => id === 7966).quantity, 24);
+  assert.equal(buy.materials.some(({ id }) => id === 7989), false);
+  assert.equal(buy.recipeFees, 0);
+
+  const craft = chooseLevelingPlan(plans, quotes, 'lowest').plan;
+  assert.equal(craft.materials.find(({ id }) => id === 7912).quantity, 96);
+  assert.equal(craft.recipeFees, 2_500);
+  assert.equal(craft.steps[0].alreadyLearned, true);
+});
+
+test('skill-cap fees, tools, and validation are limited to the requested range', () => {
+  for (const [current, target, fee] of [[1, 2, 10], [70, 75, 0], [75, 76, 500], [149, 151, 5_000], [225, 226, 50_000], [226, 227, 0]]) {
+    assert.equal(route('blacksmithing', undefined, { current, target }).rankFees, fee);
+  }
+  const stoneOnly = route('blacksmithing', undefined, { current: 40, target: 75 });
+  assert.equal(stoneOnly.materials.some(({ id }) => id === 5956), false);
+  const equipment = route('blacksmithing', undefined, { current: 80, target: 85 });
+  assert.equal(equipment.materials.find(({ id }) => id === 5956).quantity, 1);
+
+  const plan = route('blacksmithing', undefined, { current: 300, target: 300 });
+  assert.deepEqual(plan.steps, []);
+  assert.deepEqual(plan.materials, []);
+  assert.equal(plan.recipeCount, 0);
+  assert.equal(priceLevelingPlan(plan).total, 0);
+  for (const invalid of [{ current: 0, target: 1 }, { current: 100, target: 99 }, { current: 1.5, target: 300 }, { current: 1, target: 301 }]) {
+    assert.equal(isLevelingRange(invalid), false);
+    assert.throws(() => route('blacksmithing', undefined, invalid), /Invalid leveling skill range/);
+  }
+});

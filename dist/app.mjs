@@ -1,5 +1,7 @@
 import itemIconFiles from './item-icons.mjs';
-import { AUCTION_HOUSE_KEY, getEconomics, getMarket } from './market.mjs';
+import { buildLevelingPlans, chooseLevelingPlan, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingPlan } from './leveling.mjs';
+import { getLevelingRoutes, LEVELING_PATHS } from './leveling-routes.mjs';
+import { AUCTION_HOUSE_KEY, getEconomics, getMarket, MARKET_TTL } from './market.mjs';
 import { createMaterialPlanner } from './materials.mjs';
 import { getOpportunity, OPPORTUNITY_HALF_WEIGHT_VOLUME } from './opportunity.mjs';
 import { matchesRanges } from './ranges.mjs';
@@ -14,6 +16,7 @@ const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 });
 const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 const PAGE_SIZE = 12;
+const MARKET_RETRY_INTERVAL = 2 * 60_000;
 const PREFERENCES = 'craft-ledger:preferences';
 const PROFESSIONS = new Map([
   ['tailoring', 'Tailoring'],
@@ -21,6 +24,11 @@ const PROFESSIONS = new Map([
 ]);
 const requestedProfession = new URLSearchParams(location.search).get('profession');
 const profession = PROFESSIONS.has(requestedProfession) ? requestedProfession : 'tailoring';
+const levelingPaths = getLevelingRoutes(profession);
+const levelingQuoteIds = levelingPaths.flatMap(path => [
+  ...(path.tools ?? []),
+  ...path.steps.flatMap(step => step.unlock?.items ?? []),
+].map(item => item.id));
 const SOURCE_NAMES = { vendor: 'Vendor', market: 'Market value', lowest: 'Lowest buyout' };
 const OPPORTUNITY_METHOD_NAMES = { buy: 'Buy', craft: 'Craft', either: 'Either' };
 const sortValue = {
@@ -35,10 +43,18 @@ const sortValue = {
 };
 const preferences = loadPreferences();
 const savedFee = preferences.fees?.[AUCTION_HOUSE_KEY];
+const savedLevelingRange = preferences.levelingRanges?.[profession];
 
 const state = {
   catalog: null,
+  levelingRange: isLevelingRange(savedLevelingRange) ? savedLevelingRange : FULL_LEVELING_RANGE,
+  levelingRoutes: [],
+  levelingRoute: null,
+  levelingStep: null,
   market: null,
+  marketLoading: false,
+  marketNeedsRetry: false,
+  nextMarketCheckAt: 0,
   basis: preferences.basis === 'lowest' ? 'lowest' : 'market',
   fee: Number.isFinite(savedFee) && savedFee >= 0 && savedFee <= 1 ? savedFee : 0.05,
   query: '',
@@ -64,9 +80,11 @@ function savePreferences() {
 }
 
 function setStatus(message, kind) {
-  const status = $('status');
-  if (status.textContent !== message) status.textContent = message;
-  status.dataset.state = kind;
+  for (const id of ['status', 'leveling-status']) {
+    const status = $(id);
+    if (status.textContent !== message) status.textContent = message;
+    status.dataset.state = kind;
+  }
 }
 
 function money(value, signed = false) {
@@ -95,6 +113,7 @@ function itemIcon(itemId) {
 }
 
 function updateSettingsLabel() {
+  $('leveling-basis').textContent = SOURCE_NAMES[state.basis];
   $('settings-label').textContent = `${SOURCE_NAMES[state.basis]} · ${decimal.format(state.fee * 100)}% cut`;
 }
 
@@ -121,6 +140,7 @@ function rebuildEntries() {
   $('profit-count').textContent = state.market ? integer.format(available.filter(isProfitable).length) : '—';
   updateSettingsLabel();
   renderRows();
+  renderLevelingPrices(planMaterials);
   if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
 }
 
@@ -245,6 +265,278 @@ function reagentLabel(reagent) {
   return `${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)}`;
 }
 
+function levelingPreparations(preparations) {
+  return preparations.map(item => `
+    ${item.training ? `<p class="leveling-source">Train ${html(item.name)} at skill ${item.training.skill} · ${money(item.training.fee)}</p>` : ''}
+    <p class="leveling-reagents leveling-prep">Craft ${reagentLabel(item)}</p>`).join('');
+}
+
+function levelingStep({ from, to, yellow, recipe, crafts, materials, preparations, unlock, fee, alreadyLearned }) {
+  const source = unlock
+    ? `${html(unlock.source)} · <a href="${html(unlock.link)}" target="_blank" rel="noopener">${html(unlock.items[0].name)}</a>`
+    : fee ? `Trainer · ${money(fee)}` : alreadyLearned ? 'Already learned' : 'Learned with profession';
+  return `<li class="leveling-step" data-leveling-step="${from}">
+    <button type="button" class="leveling-skill" id="leveling-step-${from}" aria-label="Ingredients for skill ${from} to ${to}" aria-controls="leveling-materials" aria-pressed="false">${from}–${to}</button>
+    <div>
+      <div class="leveling-recipe">
+        <button type="button" class="recipe-button" data-leveling-recipe="${recipe.id}">${itemIcon(recipe.itemId)}<span class="item-name">${html(recipe.name)}</span></button>
+        <span class="leveling-crafts">${to > yellow ? '≈' : ''}${integer.format(crafts)} crafts</span>
+      </div>
+      <p class="leveling-source">${source}${recipe.station ? ` · ${html(recipe.station)}` : ''}</p>
+      <p class="leveling-reagents">${materials.map(reagentLabel).join(' · ')}</p>
+      <div id="leveling-preparation-${from}">${levelingPreparations(preparations)}</div>
+    </div>
+  </li>`;
+}
+
+function buildScopedRoutes(range) {
+  return levelingPaths.map(route => {
+    const { key, name, note } = route;
+    const plans = buildLevelingPlans(route, state.catalog.recipes, range);
+    return { key, name, note, plans, plan: plans[0] };
+  });
+}
+
+function isFullLevelingRange({ current, target }) {
+  return current === FULL_LEVELING_RANGE.current && target === FULL_LEVELING_RANGE.target;
+}
+
+function applyLevelingRange(range) {
+  const key = state.levelingRoute.key;
+  state.levelingRoutes = buildScopedRoutes(range);
+  state.levelingRange = range;
+  (preferences.levelingRanges ??= {})[profession] = range;
+  savePreferences();
+  selectLevelingRoute(state.levelingRoutes.find(route => route.key === key));
+}
+
+function renderLevelingPath() {
+  const path = LEVELING_PATHS[profession];
+  const { current, target } = state.levelingRange;
+  try {
+    state.levelingRoutes = buildScopedRoutes(state.levelingRange);
+  } catch (error) {
+    $('leveling-content').innerHTML = '<p class="leveling-note">The leveling path is unavailable. The recipe ledger is still available.</p>';
+    console.warn(error);
+    return;
+  }
+  const choices = state.levelingRoutes.map(({ name, key }) =>
+    `<button type="button" class="leveling-route-choice" data-leveling-route="${key}" aria-controls="leveling-steps leveling-materials" aria-pressed="false">
+      <strong>${html(name)}</strong>
+      <span class="leveling-route-count" id="leveling-route-count-${key}"></span>
+      <span class="leveling-route-price" id="leveling-route-price-${key}"></span>
+    </button>`).join('');
+  $('leveling-content').innerHTML = `
+    <form class="leveling-range-form" id="leveling-range-form" aria-label="Leveling skill range" novalidate>
+      <label class="range-field" for="leveling-current">Current skill
+        <input id="leveling-current" type="number" min="1" max="300" step="1" inputmode="numeric" value="${current}" aria-describedby="leveling-range-error" required>
+      </label>
+      <label class="range-field" for="leveling-target">Target skill
+        <input id="leveling-target" type="number" min="1" max="300" step="1" inputmode="numeric" value="${target}" aria-describedby="leveling-range-error" required>
+      </label>
+      <button class="primary-button" type="submit">Update range</button>
+      <button class="quiet-button" id="leveling-range-reset" type="button">Reset to 1–300</button>
+      <p class="range-error" id="leveling-range-error" role="status"></p>
+      <p class="leveling-note" id="leveling-range-assumptions">The estimate starts with an empty inventory and assumes earlier route recipes are learned.</p>
+    </form>
+    <div class="leveling-route-choices" role="group" aria-label="Choose a leveling route">${choices}</div>
+    <div class="leveling-intro">
+      <p class="leveling-note">Select a skill range to see its ingredients. Craft counts include preparation and vary with yellow or green skill-ups.</p>
+      <a class="leveling-link" href="#leveling-materials">Jump to shopping list</a>
+    </div>
+    <div class="leveling-grid">
+      <section class="leveling-sheet" aria-labelledby="leveling-steps-title">
+        <div class="leveling-sheet-head">
+          <div class="leveling-intro">
+            <h3 id="leveling-steps-title">What to craft</h3>
+            <a class="leveling-link" href="${html(path.trainers)}" target="_blank" rel="noopener">Trainer locations</a>
+          </div>
+        </div>
+        <ol class="leveling-steps" id="leveling-steps"></ol>
+      </section>
+      <section class="leveling-sheet leveling-materials" id="leveling-materials" aria-labelledby="leveling-materials-title" tabindex="-1">
+        <div class="leveling-sheet-head">
+          <div>
+            <h3 id="leveling-materials-title">Shopping list</h3>
+            <p class="leveling-scope" id="leveling-scope" role="status"></p>
+          </div>
+          <dl class="leveling-budget">
+            <div><dt id="leveling-cost-label"></dt><dd id="leveling-cost"></dd></div>
+            <div id="leveling-craft-budget" hidden><dt>Craft intermediates</dt><dd id="leveling-craft-cost"></dd></div>
+          </dl>
+          <p class="leveling-budget-note" id="leveling-cost-note"></p>
+          <p class="leveling-note" id="leveling-shopping-note"></p>
+          <div class="leveling-shopping-actions" id="leveling-shopping-actions" hidden>
+            <button type="button" class="quiet-button" id="leveling-clear">Show full route</button>
+            <button type="button" class="quiet-button leveling-back" id="leveling-back">Back to selected step</button>
+          </div>
+        </div>
+        <ul class="leveling-shopping" id="leveling-shopping"></ul>
+        <dl class="leveling-fees" id="leveling-fees">
+          <div><dt>Profession ranks</dt><dd id="leveling-rank-fees"></dd></div>
+          <div><dt>Trainer recipes</dt><dd id="leveling-recipe-fees"></dd></div>
+        </dl>
+      </section>
+    </div>
+    <p class="leveling-note leveling-source leveling-credits">Route estimates use current pricing settings and trainer fees before discounts. Fastest measures craft count.</p>`;
+  const form = $('leveling-range-form');
+  const currentInput = $('leveling-current');
+  const targetInput = $('leveling-target');
+  const errorOutput = $('leveling-range-error');
+  function clearRangeError() {
+    currentInput.removeAttribute('aria-invalid');
+    targetInput.removeAttribute('aria-invalid');
+    errorOutput.textContent = '';
+  }
+  form.addEventListener('input', clearRangeError);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    clearRangeError();
+    const range = { current: currentInput.valueAsNumber, target: targetInput.valueAsNumber };
+    const invalid = [currentInput, targetInput].filter(input => !input.validity.valid);
+    if (invalid.length || !isLevelingRange(range)) {
+      for (const input of invalid.length ? invalid : [targetInput]) input.setAttribute('aria-invalid', 'true');
+      errorOutput.textContent = invalid.length
+        ? 'Enter whole skill levels from 1 to 300.'
+        : 'Target skill must be at least your current skill.';
+      (invalid[0] ?? targetInput).focus();
+      return;
+    }
+    applyLevelingRange(range);
+  });
+  $('leveling-range-reset').addEventListener('click', () => {
+    currentInput.value = FULL_LEVELING_RANGE.current;
+    targetInput.value = FULL_LEVELING_RANGE.target;
+    clearRangeError();
+    applyLevelingRange(FULL_LEVELING_RANGE);
+  });
+  selectLevelingRoute(state.levelingRoutes[0]);
+}
+
+function selectLevelingRoute(route) {
+  state.levelingRoute = route;
+  const { current, target } = state.levelingRange;
+  const fullRange = isFullLevelingRange(state.levelingRange);
+  $('leveling-title-range').textContent = current === target ? String(target) : `${current}–${target}`;
+  $('leveling-range-assumptions').hidden = fullRange || current === target;
+  $('leveling-clear').textContent = fullRange ? 'Show full route' : `Show ${current}–${target} list`;
+  for (const choice of $('leveling-content').querySelectorAll('[data-leveling-route]')) {
+    choice.setAttribute('aria-pressed', String(choice.dataset.levelingRoute === route.key));
+  }
+  $('leveling-steps').innerHTML = route.plan.steps.length
+    ? route.plan.steps.map(levelingStep).join('')
+    : '<li class="leveling-empty">You’re already at your target skill.</li>';
+  $('leveling-rank-fees').innerHTML = money(route.plan.rankFees);
+  $('leveling-recipe-fees').innerHTML = money(route.plan.recipeFees);
+  selectLevelingStep(null);
+}
+
+function selectLevelingStep(step) {
+  const previous = state.levelingStep;
+  if (previous) $(`leveling-step-${previous.from}`)?.setAttribute('aria-pressed', 'false');
+  if (step) $(`leveling-step-${step.from}`).setAttribute('aria-pressed', 'true');
+  state.levelingStep = step;
+  const route = state.levelingRoute;
+  const { current, target } = state.levelingRange;
+  $('leveling-scope').textContent = step
+    ? `Skill ${step.from}–${step.to}`
+    : isFullLevelingRange(state.levelingRange) ? 'Full route · Skill 1–300'
+      : current === target ? `Skill ${target}` : `Remaining route · Skill ${current}–${target}`;
+  $('leveling-shopping-actions').hidden = !step;
+  $('leveling-fees').hidden = Boolean(step) || current === target;
+  $('leveling-materials').toggleAttribute('data-range', Boolean(step));
+  renderLevelingShopping(step ?? route.plan);
+  renderLevelingPrices();
+}
+
+function renderLevelingShopping({ materials }) {
+  const selected = state.levelingStep;
+  $('leveling-shopping').innerHTML = [...materials].sort((a, b) => byName.compare(a.name, b.name)).map(item =>
+    `<li>
+      <span class="leveling-item">${itemIcon(item.id)}<span>${reagentLabel(item)}</span></span>
+      <span class="leveling-item-price" id="leveling-price-${item.id}"></span>
+      ${selected ? `<div class="leveling-craft-details" id="leveling-craft-${item.id}" hidden></div>` : ''}
+    </li>`).join('') || '<li class="leveling-empty">No materials needed.</li>';
+}
+
+function updateLevelingPlan(route, plan) {
+  route.plan = plan;
+  if (route !== state.levelingRoute) return;
+
+  $('leveling-recipe-fees').innerHTML = money(plan.recipeFees);
+  for (const step of plan.steps) {
+    $(`leveling-preparation-${step.from}`).innerHTML = levelingPreparations(step.preparations);
+  }
+  if (state.levelingStep) {
+    state.levelingStep = plan.steps.find(step => step.from === state.levelingStep.from);
+  } else {
+    renderLevelingShopping(plan);
+  }
+}
+
+function renderLevelingPrices(planMaterials) {
+  if (!state.levelingRoute) return;
+  const quotes = state.market?.quotes;
+  const totals = new Map(state.levelingRoutes.map(route => {
+    const { plan, price } = chooseLevelingPlan(route.plans, quotes, state.basis);
+    if (plan !== route.plan) updateLevelingPlan(route, plan);
+    $(`leveling-route-count-${route.key}`).textContent =
+      `${integer.format(plan.recipeCount)} recipes · ≈${integer.format(plan.craftCount)} crafts`;
+    return [route.key, price];
+  }));
+  const priced = [...totals.values()].filter(price => price.total !== null);
+  const routeHasSteps = state.levelingRange.current < state.levelingRange.target;
+  const cheapest = routeHasSteps && priced.length > 1 ? Math.min(...priced.map(price => price.total)) : null;
+  for (const [key, { total }] of totals) {
+    const label = total === null ? 'Price incomplete' : total === cheapest ? ' · Lowest priced' : '';
+    $(`leveling-route-price-${key}`).innerHTML = total === null ? label : `${money(total)}${label}`;
+  }
+  const selected = state.levelingStep;
+  const { materials, missing, knownCost, total } = selected
+    ? priceLevelingPlan(selected, quotes, state.basis)
+    : totals.get(state.levelingRoute.key);
+  const craft = selected
+    ? (planMaterials ?? createMaterialPlanner(state.catalog.recipes, quotes, { basis: state.basis }))(selected.recipe, selected.crafts)
+    : null;
+  const canCraft = Boolean(craft?.usedCrafting);
+  $('leveling-craft-budget').hidden = !canCraft;
+  $('leveling-craft-cost').innerHTML = money(craft?.cost);
+  $('leveling-cost-label').textContent = canCraft ? 'Buy materials' : missing ? 'Known subtotal' : selected ? 'Estimated materials' : 'Estimated total';
+  $('leveling-cost').innerHTML = money(canCraft ? total : total ?? knownCost);
+  $('leveling-shopping-note').textContent = !routeHasSteps ? '' : selected
+    ? canCraft ? 'Craft estimates assume you know the intermediate recipes.' : 'Ingredients for this step’s estimated crafts.'
+    : state.levelingRoute.note;
+  $('leveling-cost-note').textContent = canCraft
+    ? [missing ? 'Buy estimate unavailable.' : '', craft.cost === null ? 'Craft estimate unavailable.' : ''].filter(Boolean).join(' ')
+    : missing
+    ? `${integer.format(missing)} ${missing === 1 ? 'item still needs' : 'items still need'} a price.`
+    : selected || !routeHasSteps ? '' : 'Includes materials, recipe purchases and training.';
+  const crafted = new Map(craft?.reagents.filter(reagent => reagent.craftQuantity > 0).map(reagent => [reagent.id, reagent]));
+  for (const { id, cost, source } of materials) {
+    const reagent = crafted.get(id);
+    $(`leveling-price-${id}`).innerHTML = reagent
+      ? `<span class="leveling-price-compare"><span>Buy ${money(cost)}</span><span>Craft ${money(reagent.cost)}</span></span>`
+      : `${money(cost)}<small>${SOURCE_NAMES[source] ?? 'Unpriced'}</small>`;
+    if (reagent?.crafts.length) {
+      const details = $(`leveling-craft-${id}`);
+      details.hidden = false;
+      renderCraftDetails(details, craftSteps(reagent));
+    }
+  }
+}
+
+function renderCraftDetails(container, contents) {
+  const expanded = new Set([...container.querySelectorAll('details[open]')].map(step => step.dataset.step));
+  const focusedStep = container.contains(document.activeElement)
+    ? document.activeElement.closest('summary')?.parentElement.dataset.step
+    : null;
+  container.innerHTML = contents;
+  for (const step of container.querySelectorAll('details[data-step]')) {
+    step.open = expanded.has(step.dataset.step);
+    if (step.dataset.step === focusedStep) step.querySelector('summary').focus({ preventScroll: true });
+  }
+}
+
 function craftStep(step, key) {
   const requirements = [];
   if (step.batches > 1 && step.cooldownSeconds) requirements.push(`${integer.format(step.batches)} crafts`);
@@ -293,9 +585,7 @@ function renderDetails(id) {
   const score = formatOpportunity(opportunity);
 
   const detail = $('recipe-detail');
-  const expanded = new Set([...detail.querySelectorAll('details[open]')].map(step => step.dataset.step));
-  const focusedStep = document.activeElement?.closest('summary')?.parentElement.dataset.step;
-  detail.innerHTML = `
+  renderCraftDetails(detail, `
     <div class="detail-title">${itemIcon(recipe.itemId)}<div><h2 id="recipe-title">${html(recipe.name)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
     ${warnings.map(warning => `<p class="detail-reason">${warning}</p>`).join('')}
     ${comparison(entry)}
@@ -309,11 +599,7 @@ function renderDetails(id) {
     <h3 class="detail-heading">Craft materials</h3>
     ${materials ? `<ul class="material-list">${materials}</ul>` : '<p class="muted">No item reagents listed in the game data.</p>'}
     ${recipe.station ? `<p class="detail-meta">Crafting station · ${html(recipe.station)}</p>` : ''}
-    <p class="detail-foot">Craft estimates assume you know the recipe and can use its station and cooldown. Available stacks can affect purchase costs. Estimated sales/day can include cancelled listings.</p>`;
-  for (const step of detail.querySelectorAll('details[data-step]')) {
-    step.open = expanded.has(step.dataset.step);
-    if (step.dataset.step === focusedStep) step.querySelector('summary').focus({ preventScroll: true });
-  }
+    <p class="detail-foot">Craft estimates assume you know the recipe and can use its station and cooldown. Available stacks can affect purchase costs. Estimated sales/day can include cancelled listings.</p>`);
   return true;
 }
 
@@ -323,6 +609,10 @@ function marketDate(market) {
 }
 
 async function loadMarket(force = false) {
+  if (!state.catalog || state.marketLoading || (!force && Date.now() < state.nextMarketCheckAt)) return;
+  state.marketLoading = true;
+  const previousTimestamp = state.market?.updatedAt;
+  let nextCheck = MARKET_TTL;
   let completed = 0;
   let total = 0;
   $('refresh').disabled = true;
@@ -332,7 +622,8 @@ async function loadMarket(force = false) {
   try {
     const market = await getMarket(state.catalog.recipes, {
       profession,
-      force,
+      force: force || state.marketNeedsRetry,
+      extraItemIds: levelingQuoteIds,
       onUpdate(snapshot, progress) {
         ({ completed, total } = progress);
         if (completed === total) return;
@@ -346,22 +637,36 @@ async function loadMarket(force = false) {
         rebuildEntries();
       },
     });
+    state.marketNeedsRetry = false;
     state.market = market;
     const date = marketDate(market);
     const aged = Date.now() - Date.parse(market.updatedAt) > 3 * 60 * 60_000;
     if (market.stale || aged) setStatus(`Older market snapshot${date ? ` · ${date}` : ''}`, 'stale');
+    else if (force && date && previousTimestamp === market.updatedAt) setStatus(`No newer auction snapshot · ${date}`, 'ready');
     else setStatus(date ? `Market snapshot · ${date}` : 'Market prices loaded', 'ready');
     rebuildEntries();
   } catch (error) {
-    if (completed > 0) setStatus(`Price update interrupted · ${completed} of ${total} batches updated`, 'error');
-    else if (state.market) setStatus('Couldn’t refresh auction prices. Showing saved prices.', 'error');
-    else setStatus('Couldn’t load auction prices. The recipe catalog is still available.', 'error');
+    state.marketNeedsRetry = true;
+    nextCheck = MARKET_RETRY_INTERVAL;
+    const reason = error.status === 503 ? 'Forever AH is busy' :
+      error.status === 429 ? 'Forever AH is limiting requests' :
+      error.name === 'TimeoutError' ? 'Forever AH timed out' : 'Couldn’t refresh auction prices';
+    const date = state.market && marketDate(state.market);
+    if (completed > 0) setStatus(`${reason} · ${completed} of ${total} price batches updated`, 'error');
+    else if (state.market) setStatus(`${reason} · Showing saved prices${date ? ` from ${date}` : ''}`, 'error');
+    else setStatus(`${reason} · Retrying automatically`, 'error');
     if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
     console.warn(error);
   } finally {
+    state.marketLoading = false;
+    state.nextMarketCheckAt = Date.now() + nextCheck;
     $('refresh').disabled = false;
     $('refresh').removeAttribute('aria-busy');
   }
+}
+
+function refreshVisibleMarket() {
+  if (document.visibilityState === 'visible') void loadMarket();
 }
 
 async function loadCatalog() {
@@ -377,6 +682,7 @@ async function loadCatalog() {
   if (source && typeof source === 'string') {
     $('catalog-credit').innerHTML = `Recipes from ${link && /^https:\/\//.test(link) ? `<a href="${html(link)}" target="_blank" rel="noopener">${html(source)}</a>` : html(source)}${build}.`;
   }
+  renderLevelingPath();
   rebuildEntries();
 }
 
@@ -457,11 +763,46 @@ for (const button of document.querySelectorAll('[data-sort]')) {
   });
 }
 
+function openRecipe(id) {
+  if (!renderDetails(id)) return;
+  state.activeRecipe = id;
+  $('recipe-dialog').showModal();
+}
+
 $('rows').addEventListener('click', event => {
   const row = event.target.closest('tr[data-id]');
-  if (!row || !renderDetails(row.dataset.id)) return;
-  state.activeRecipe = row.dataset.id;
-  $('recipe-dialog').showModal();
+  if (row) openRecipe(row.dataset.id);
+});
+$('leveling-content').addEventListener('click', event => {
+  const control = event.target.closest('button, a');
+  if (control?.matches('a')) return;
+  if (control?.dataset.levelingRecipe) {
+    openRecipe(control.dataset.levelingRecipe);
+    return;
+  }
+  if (control?.dataset.levelingRoute) {
+    const route = state.levelingRoutes.find(candidate => candidate.key === control.dataset.levelingRoute);
+    if (route !== state.levelingRoute) selectLevelingRoute(route);
+    return;
+  }
+  if (control?.id === 'leveling-clear') {
+    selectLevelingStep(null);
+    $('leveling-materials').focus({ preventScroll: true });
+    return;
+  }
+  if (control?.id === 'leveling-back') {
+    $(`leveling-step-${state.levelingStep.from}`).focus();
+    return;
+  }
+  const row = event.target.closest('[data-leveling-step]');
+  if (!row) return;
+  const step = state.levelingRoute.plan.steps.find(candidate => candidate.from === Number(row.dataset.levelingStep));
+  const selection = state.levelingStep === step ? null : step;
+  selectLevelingStep(selection);
+  if (selection && window.matchMedia('(max-width: 850px)').matches) {
+    $('leveling-materials').focus({ preventScroll: true });
+    $('leveling-materials').scrollIntoView({ block: 'start' });
+  }
 });
 $('recipe-dialog').addEventListener('close', () => { state.activeRecipe = null; });
 $('recipe-dialog').addEventListener('click', event => { if (event.target === $('recipe-dialog')) $('recipe-dialog').close(); });
@@ -477,12 +818,16 @@ function updateBasisHelp() {
     : 'Uses Forever AH’s weighted historical estimate, with the current lowest buyout as a fallback.';
 }
 
-$('open-settings').addEventListener('click', () => {
+function openSettings() {
   $('basis').value = state.basis;
   $('fee').value = (state.fee * 100).toFixed(2).replace(/\.?0+$/, '');
   updateBasisHelp();
   $('settings-dialog').showModal();
-});
+}
+
+for (const button of document.querySelectorAll('[data-open-settings]')) {
+  button.addEventListener('click', openSettings);
+}
 $('basis').addEventListener('change', updateBasisHelp);
 $('cancel-settings').addEventListener('click', () => $('settings-dialog').close());
 $('settings-form').addEventListener('submit', event => {
@@ -498,7 +843,7 @@ $('settings-form').addEventListener('submit', event => {
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || $('ledger').hidden || document.querySelector('dialog[open]')) return;
   if (event.target.closest('input, textarea, select, [contenteditable]')) return;
   event.preventDefault();
   $('search').focus();
@@ -509,7 +854,7 @@ $('opportunity-weight').textContent = `At ${OPPORTUNITY_HALF_WEIGHT_VOLUME} esti
 
 const professionName = PROFESSIONS.get(profession);
 document.title = `${professionName} · The Craft Ledger`;
-document.querySelector('meta[name="description"]').content = `Browse WoW: Forever ${professionName} recipes and estimate auction house profit from Forever AH prices.`;
+document.querySelector('meta[name="description"]').content = `Level WoW: Forever ${professionName} from 1 to 300 and estimate crafting costs and profits using Forever AH prices.`;
 $('profession-title').textContent = professionName;
 $('profession-title').closest('.profession').dataset.profession = profession;
 $('skill-legend').textContent = `${professionName} skill`;
@@ -519,12 +864,36 @@ for (const link of document.querySelectorAll('.site-nav [data-profession]')) {
   else link.removeAttribute('aria-current');
 }
 
+function updateView() {
+  const leveling = location.hash === '#leveling' || location.hash === '#leveling-materials';
+  $('ledger').hidden = leveling;
+  $('leveling').hidden = !leveling;
+  $(leveling ? 'ledger-view' : 'leveling-view').removeAttribute('aria-current');
+  $(leveling ? 'leveling-view' : 'ledger-view').setAttribute('aria-current', 'page');
+  const skip = document.querySelector('.skip-link');
+  skip.href = leveling ? '#leveling' : '#ledger';
+  skip.textContent = leveling ? 'Skip to leveling path' : 'Skip to recipe ledger';
+  for (const link of document.querySelectorAll('.site-nav [data-profession]')) {
+    link.hash = leveling ? 'leveling' : '';
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  updateView();
+  $(location.hash.slice(1))?.scrollIntoView();
+});
+updateView();
+
 try {
   await loadCatalog();
+  if (location.hash === '#leveling-materials') $('leveling-materials')?.scrollIntoView();
+  document.addEventListener('visibilitychange', refreshVisibleMarket);
+  setInterval(refreshVisibleMarket, 60_000);
   await loadMarket();
 } catch (error) {
   $('rows').innerHTML = '<tr><td class="table-empty" colspan="7">Couldn’t load the recipe catalog. Reload the page to retry.</td></tr>';
   $('result-count').textContent = 'Catalog unavailable';
+  $('leveling-content').textContent = 'Couldn’t load the recipe catalog. Reload the page to retry.';
   setStatus('Couldn’t load the recipe catalog.', 'error');
   console.warn(error);
 }

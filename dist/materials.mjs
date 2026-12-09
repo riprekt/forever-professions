@@ -147,5 +147,5 @@ export function createMaterialPlanner(recipes, quotes, { basis = 'market' } = {}
   }
 
   // Each line plans its own batch needs. Surplus is not carried into sibling lines.
-  return recipe => planMaterials(recipe, 1, new Set([recipe.itemId]));
+  return (recipe, batches = 1) => planMaterials(recipe, batches, new Set([recipe.itemId]));
 }

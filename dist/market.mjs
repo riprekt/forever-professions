@@ -1,9 +1,10 @@
 const API_ORIGIN = 'https://forever-ah.com';
 const CACHE_PREFIX = 'forever-professions:v1:';
 const REQUEST_INTERVAL = 1_050;
-const MARKET_TTL = 15 * 60_000;
+export const MARKET_TTL = 15 * 60_000;
 const FALLBACK_TTL = 24 * 60 * 60_000;
 const MAX_IDS = 100;
+const MAX_RETRY_WAIT = 5_000;
 // EU Normal Horde, Blizzard auction house ID 114.
 export const AUCTION_HOUSE_KEY = '22';
 
@@ -23,25 +24,34 @@ function retryDelay(value) {
 
 async function request(path) {
   const run = requestQueue.then(async () => {
+    let failure;
     for (let attempt = 0; attempt < 2; attempt++) {
       const wait = Math.max(0, nextRequestAt - Date.now());
-      if (wait > 5_000) break;
+      if (wait > MAX_RETRY_WAIT) break;
       await delay(wait);
       nextRequestAt = Date.now() + REQUEST_INTERVAL;
 
-      const response = await fetch(`${API_ORIGIN}${path}`, {
-        signal: AbortSignal.timeout(12_000),
-      });
-      if (response.ok) return response.json();
-      if (response.status !== 429) {
-        throw new Error(`Forever AH returned HTTP ${response.status}.`);
+      let response;
+      try {
+        response = await fetch(`${API_ORIGIN}${path}`, {
+          cache: 'no-cache',
+          signal: AbortSignal.timeout(12_000),
+        });
+      } catch (error) {
+        if (error.name !== 'TimeoutError' || attempt > 0) throw error;
+        failure = error;
+        nextRequestAt = Math.max(nextRequestAt, Date.now() + retryDelay(null));
+        continue;
       }
+      if (response.ok) return response.json();
+      failure = Object.assign(new Error(`Forever AH returned HTTP ${response.status}.`), { status: response.status });
+      if (response.status !== 429 && response.status !== 503) throw failure;
 
       const retryAfter = retryDelay(response.headers.get('Retry-After'));
       nextRequestAt = Math.max(nextRequestAt, Date.now() + retryAfter);
-      if (retryAfter > 5_000) break;
+      if (retryAfter > MAX_RETRY_WAIT) break;
     }
-    throw new Error('Forever AH is rate limited. Try again shortly.');
+    throw failure ?? new Error('Forever AH asked us to wait before trying again.');
   });
 
   requestQueue = run.catch(() => {});
@@ -117,22 +127,25 @@ function olderTimestamp(first, second) {
   return first === null || Date.parse(second) < Date.parse(first) ? second : first;
 }
 
-export async function getMarket(recipes, { profession = 'tailoring', force = false, onUpdate } = {}) {
-  const ids = itemIds(recipes);
+export async function getMarket(recipes, { profession = 'tailoring', force = false, onUpdate, extraItemIds = [] } = {}) {
+  const ids = [...new Set([...itemIds(recipes), ...extraItemIds])].sort((a, b) => a - b);
   const idList = ids.join(',');
   const key = profession === 'tailoring' ? `market:${AUCTION_HOUSE_KEY}` : `market:${AUCTION_HOUSE_KEY}:${profession}`;
   const stored = readCache(key);
-  const cached = stored?.value?.ids === idList ? stored : null;
-  const fresh = isFresh(cached, MARKET_TTL);
-  if (!force && fresh) return marketResult(cached.value, true, false);
+  const fresh = stored?.value?.ids === idList && isFresh(stored, MARKET_TTL);
+  if (!force && fresh) return marketResult(stored.value, true, false);
 
-  const previous = isFresh(cached, FALLBACK_TTL) ? cached.value : null;
+  const needed = new Set(ids);
+  const previous = isFresh(stored, FALLBACK_TTL) ? {
+    ...stored.value,
+    entries: stored.value.entries.filter(([id]) => needed.has(id)),
+  } : null;
   const quotes = new Map(previous?.entries);
   const total = Math.ceil(ids.length / MAX_IDS);
   let updatedAt = null;
   let result = { quotes, updatedAt, cached: false, stale: false };
 
-  if (previous && total > 0) {
+  if (previous?.entries.length && total > 0) {
     onUpdate?.(marketResult(previous, true, !fresh), { completed: 0, total });
   }
 
@@ -151,7 +164,7 @@ export async function getMarket(recipes, { profession = 'tailoring', force = fal
     updatedAt = olderTimestamp(updatedAt, data.as_of);
 
     const completed = batch + 1;
-    const carriesPrevious = previous !== null && completed < total;
+    const carriesPrevious = Boolean(previous?.entries.length) && completed < total;
     result = {
       quotes: new Map(quotes),
       updatedAt: carriesPrevious ? olderTimestamp(updatedAt, previous.updatedAt) : updatedAt,
@@ -173,16 +186,17 @@ function auctionQuote(quote, basis) {
   return { unitCost: null, source: null };
 }
 
+export function priceReagent({ id, name, quantity, vendorBuy }, quotes, basis) {
+  const auction = auctionQuote(quotes?.get(id), basis);
+  const vendor = price(vendorBuy);
+  const useVendor = vendor !== null && (auction.unitCost === null || vendor < auction.unitCost);
+  const unitCost = useVendor ? vendor : auction.unitCost;
+  const cost = unitCost === null ? null : unitCost * quantity;
+  return { id, name, quantity, unitCost, cost, source: useVendor ? 'vendor' : auction.source };
+}
+
 export function getEconomics(recipe, quotes, { fee = 0.05, basis = 'market' } = {}) {
-  const reagents = recipe.reagents.map(reagent => {
-    const { id, name, quantity, vendorBuy } = reagent;
-    const auction = auctionQuote(quotes?.get(id), basis);
-    const vendor = price(vendorBuy);
-    const useVendor = vendor !== null && (auction.unitCost === null || vendor < auction.unitCost);
-    const unitCost = useVendor ? vendor : auction.unitCost;
-    const cost = unitCost === null ? null : unitCost * quantity;
-    return { id, name, quantity, unitCost, cost, source: useVendor ? 'vendor' : auction.source };
-  });
+  const reagents = recipe.reagents.map(reagent => priceReagent(reagent, quotes, basis));
 
   const missingReagents = reagents.filter(reagent => reagent.cost === null);
   const cost = missingReagents.length ? null : reagents.reduce((sum, reagent) => sum + reagent.cost, 0);

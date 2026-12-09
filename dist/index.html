@@ -50,13 +50,18 @@
       </div>
     </section>
 
-    <section class="ledger" id="ledger" aria-labelledby="ledger-title">
+    <nav class="profession-views" aria-label="Profession views">
+      <a id="ledger-view" href="#ledger" aria-current="page">Recipe ledger</a>
+      <a id="leveling-view" href="#leveling">Leveling path</a>
+    </nav>
+
+    <section class="ledger" id="ledger" aria-labelledby="ledger-title" tabindex="-1">
       <div class="ledger-head">
         <div>
           <h2 id="ledger-title">Recipe ledger</h2>
           <p class="market-status" id="status" role="status" aria-live="polite" data-state="loading">Connecting to Forever AH…</p>
         </div>
-        <button class="settings-button" id="open-settings" type="button"><span class="settings-icon" aria-hidden="true"></span><span id="settings-label">Market value · 5% cut</span></button>
+        <button class="settings-button" data-open-settings type="button"><span class="settings-icon" aria-hidden="true"></span><span id="settings-label">Market value · 5% cut</span></button>
       </div>
       <div class="filters" aria-label="Recipe filters">
         <div class="search-field">
@@ -133,6 +138,17 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="leveling" id="leveling" aria-labelledby="leveling-title" tabindex="-1" hidden>
+      <div class="ledger-head">
+        <div>
+          <h2 id="leveling-title">Leveling path <span id="leveling-title-range">1–300</span></h2>
+          <p class="market-status" id="leveling-status" role="status" data-state="loading">Connecting to Forever AH…</p>
+        </div>
+        <button class="settings-button" data-open-settings type="button"><span class="settings-icon" aria-hidden="true"></span><span id="leveling-basis">Market value</span></button>
+      </div>
+      <div id="leveling-content"><p class="leveling-note">Loading the leveling path…</p></div>
     </section>
 
     <footer class="footer">

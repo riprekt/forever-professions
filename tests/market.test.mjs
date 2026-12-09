@@ -35,13 +35,15 @@ function mockEnvironment(t) {
 
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-09T12:00:00Z') });
   const replies = [];
-  const fetch = t.mock.method(globalThis, 'fetch', async url => {
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
     const reply = replies.shift();
     assert.ok(reply, 'Unexpected market request');
     const request = new URL(url);
     assert.equal(request.pathname, '/v1/houses/22/market');
+    assert.equal(options.cache, 'no-cache');
     assert.deepEqual(request.searchParams.get('ids').split(',').map(Number), reply.ids);
     t.mock.timers.tick(2_000);
+    if (reply.response instanceof Error) throw reply.response;
     return reply.response;
   });
 
@@ -152,11 +154,11 @@ test('a failed refresh leaves emitted batches available and retains the previous
   t.mock.timers.tick(20 * 60_000);
   replies.push(
     marketBatch(firstBatch, newerTimestamp, [[1, 41]]),
-    { ids: lastBatch, response: new Response(null, { status: 503 }) },
+    { ids: lastBatch, response: new Response(null, { status: 500 }) },
   );
 
   const { updates, onUpdate } = progressLog();
-  await assert.rejects(getMarket(recipes, { onUpdate }), /HTTP 503/);
+  await assert.rejects(getMarket(recipes, { onUpdate }), /HTTP 500/);
   assert.deepEqual(updates.map(({ completed, total }) => [completed, total]), [[0, 2], [1, 2]]);
   const [cached, first] = updates.map(({ snapshot }) => snapshot);
   assert.equal(cached.stale, true);
@@ -169,8 +171,8 @@ test('a failed refresh leaves emitted batches available and retains the previous
 
   const { getMarket: retryMarket } = await openMarket();
   const retry = progressLog();
-  replies.push({ ids: firstBatch, response: new Response(null, { status: 503 }) });
-  await assert.rejects(retryMarket(recipes, { onUpdate: retry.onUpdate }), /HTTP 503/);
+  replies.push({ ids: firstBatch, response: new Response(null, { status: 500 }) });
+  await assert.rejects(retryMarket(recipes, { onUpdate: retry.onUpdate }), /HTTP 500/);
   assert.equal(retry.updates.length, 1);
   assert.deepEqual(retry.updates[0].snapshot.quotes, cached.quotes);
   assert.equal(fetch.mock.callCount(), 5);
@@ -189,4 +191,54 @@ test('a cold refresh publishes available prices as each batch succeeds', async t
   assert.deepEqual(updates.map(({ completed, total }) => [completed, total]), [[1, 2], [2, 2]]);
   assert.equal(updates[0].snapshot.quotes.has(101), false);
   assert.equal(updates[1].snapshot.quotes.get(101).lowest, 151);
+});
+
+test('a busy provider retries the same batch before continuing', async t => {
+  const { replies, fetch } = mockEnvironment(t);
+  const { getMarket } = await openMarket();
+  replies.push(
+    { ids: firstBatch, response: new Response(null, { status: 503, headers: { 'Retry-After': '0' } }) },
+    marketBatch(firstBatch, newerTimestamp, [[1, 61]]),
+    marketBatch(lastBatch, newerTimestamp, [[101, 161]]),
+  );
+  const { updates, onUpdate } = progressLog();
+  const result = await getMarket(recipes, { onUpdate });
+  assert.equal(fetch.mock.callCount(), 3);
+  assert.deepEqual(updates.map(update => update.completed), [1, 2]);
+  assert.equal(result.quotes.get(1).lowest, 61);
+});
+
+test('a timed-out batch gets one more attempt', async t => {
+  const { replies, fetch } = mockEnvironment(t);
+  t.mock.method(globalThis, 'setTimeout', (callback, wait) => {
+    t.mock.timers.tick(wait);
+    queueMicrotask(callback);
+  });
+  const { getMarket } = await openMarket();
+  replies.push(
+    { ids: [1], response: new DOMException('Request timed out', 'TimeoutError') },
+    marketBatch([1], newerTimestamp, [[1, 71]]),
+  );
+  const result = await getMarket([{ itemId: 1, reagents: [] }]);
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.equal(result.quotes.get(1).lowest, 71);
+});
+
+test('changed item lists can show overlapping saved quotes while the provider stays busy', async t => {
+  const { replies, fetch } = mockEnvironment(t);
+  const original = await openMarket();
+  await seedSnapshot(original.getMarket, replies);
+  const { getMarket } = await openMarket();
+  const changed = [{ itemId: 1, reagents: [{ id: 102 }] }];
+  const { updates, onUpdate } = progressLog();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    replies.push({ ids: [1, 102], response: new Response(null, { status: 503, headers: { 'Retry-After': '0' } }) });
+  }
+  await assert.rejects(getMarket(changed, { onUpdate }), { status: 503 });
+  assert.equal(fetch.mock.callCount(), 4);
+  assert.equal(updates[0].completed, 0);
+  assert.equal(updates[0].snapshot.stale, true);
+  assert.equal(updates[0].snapshot.quotes.get(1).lowest, 21);
+  assert.equal(updates[0].snapshot.quotes.has(2), false);
+  assert.equal(updates[0].snapshot.quotes.has(102), false);
 });
