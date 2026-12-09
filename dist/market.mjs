@@ -7,6 +7,8 @@ const MAX_IDS = 100;
 const MAX_RETRY_WAIT = 5_000;
 // EU Normal Horde, Blizzard auction house ID 114.
 export const AUCTION_HOUSE_KEY = '22';
+const MARKET_KEY = `market:${AUCTION_HOUSE_KEY}:shared`;
+const LEGACY_MARKET_KEYS = [`market:${AUCTION_HOUSE_KEY}`, `market:${AUCTION_HOUSE_KEY}:blacksmithing`];
 
 const memoryCache = new Map();
 let requestQueue = Promise.resolve();
@@ -87,8 +89,8 @@ function isBound(recipe) {
   return recipe.bindOnPickup === true || (recipe.bindingKnown !== false && (recipe.tradeable === false || recipe.tradable === false));
 }
 
-function itemIds(recipes) {
-  const ids = new Set();
+function itemIds({ recipes, extraItemIds = [] }) {
+  const ids = new Set(extraItemIds);
   for (const recipe of recipes) {
     if (Number.isSafeInteger(recipe.itemId) && recipe.itemId > 0 && recipe.bindingKnown !== false && !isBound(recipe)) {
       ids.add(recipe.itemId);
@@ -127,25 +129,38 @@ function olderTimestamp(first, second) {
   return first === null || Date.parse(second) < Date.parse(first) ? second : first;
 }
 
-export async function getMarket(recipes, { profession = 'tailoring', force = false, onUpdate, extraItemIds = [] } = {}) {
-  const ids = [...new Set([...itemIds(recipes), ...extraItemIds])].sort((a, b) => a - b);
-  const idList = ids.join(',');
-  const key = profession === 'tailoring' ? `market:${AUCTION_HOUSE_KEY}` : `market:${AUCTION_HOUSE_KEY}:${profession}`;
-  const stored = readCache(key);
+function savedQuotes(stored, ids) {
+  const snapshots = isFresh(stored, FALLBACK_TTL) ? [stored] : LEGACY_MARKET_KEYS.map(readCache)
+    .filter(cached => isFresh(cached, FALLBACK_TTL))
+    .sort((a, b) => a.savedAt - b.savedAt);
+  const needed = new Set(ids);
+  const quotes = new Map();
+  let updatedAt = null;
+  for (const { value } of snapshots) {
+    // A later snapshot can also tell us that a formerly priced item has no quote.
+    for (const id of value.ids.split(',')) quotes.delete(Number(id));
+    const entries = value.entries.filter(([id]) => needed.has(id));
+    for (const [id, quote] of entries) quotes.set(id, quote);
+    if (entries.length) updatedAt = olderTimestamp(updatedAt, value.updatedAt);
+  }
+  return { entries: [...quotes], updatedAt };
+}
+
+export async function getMarket(catalogs, { force = false, onUpdate, saveSnapshot = true } = {}) {
+  // Keep the first catalog's IDs first for progressive display. Cache identity ignores that order.
+  const ids = [...new Set(catalogs.flatMap(itemIds))];
+  const idList = [...ids].sort((a, b) => a - b).join(',');
+  const stored = readCache(MARKET_KEY);
   const fresh = stored?.value?.ids === idList && isFresh(stored, MARKET_TTL);
   if (!force && fresh) return marketResult(stored.value, true, false);
 
-  const needed = new Set(ids);
-  const previous = isFresh(stored, FALLBACK_TTL) ? {
-    ...stored.value,
-    entries: stored.value.entries.filter(([id]) => needed.has(id)),
-  } : null;
-  const quotes = new Map(previous?.entries);
+  const previous = savedQuotes(stored, ids);
+  const quotes = new Map(previous.entries);
   const total = Math.ceil(ids.length / MAX_IDS);
   let updatedAt = null;
   let result = { quotes, updatedAt, cached: false, stale: false };
 
-  if (previous?.entries.length && total > 0) {
+  if (previous.entries.length && total > 0) {
     onUpdate?.(marketResult(previous, true, !fresh), { completed: 0, total });
   }
 
@@ -164,7 +179,7 @@ export async function getMarket(recipes, { profession = 'tailoring', force = fal
     updatedAt = olderTimestamp(updatedAt, data.as_of);
 
     const completed = batch + 1;
-    const carriesPrevious = Boolean(previous?.entries.length) && completed < total;
+    const carriesPrevious = previous.entries.length > 0 && completed < total;
     result = {
       quotes: new Map(quotes),
       updatedAt: carriesPrevious ? olderTimestamp(updatedAt, previous.updatedAt) : updatedAt,
@@ -174,7 +189,7 @@ export async function getMarket(recipes, { profession = 'tailoring', force = fal
     onUpdate?.(result, { completed, total });
   }
 
-  writeCache(key, { ids: idList, entries: [...quotes], updatedAt });
+  if (saveSnapshot) writeCache(MARKET_KEY, { ids: idList, entries: [...quotes], updatedAt });
   return result;
 }
 

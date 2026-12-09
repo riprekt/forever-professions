@@ -5,6 +5,7 @@ const recipes = Array.from({ length: 101 }, (_, index) => ({
   itemId: index + 1,
   reagents: [],
 }));
+const catalogs = [{ recipes }];
 const firstBatch = Array.from({ length: 100 }, (_, index) => index + 1);
 const lastBatch = [101];
 const originalTimestamp = '2026-12-09T09:00:00Z';
@@ -73,7 +74,7 @@ async function seedSnapshot(getMarket, replies) {
     marketBatch(firstBatch, originalTimestamp, [[1, 21], [2, 22]]),
     marketBatch(lastBatch, originalTimestamp, [[101, 121]]),
   );
-  await getMarket(recipes);
+  await getMarket(catalogs);
 }
 
 test('a fresh cached snapshot skips network requests and progressive updates', async t => {
@@ -83,7 +84,7 @@ test('a fresh cached snapshot skips network requests and progressive updates', a
 
   const { getMarket } = await openMarket();
   const { updates, onUpdate } = progressLog();
-  const result = await getMarket(recipes, { onUpdate });
+  const result = await getMarket(catalogs, { onUpdate });
   assert.equal(fetch.mock.callCount(), 2);
   assert.equal(updates.length, 0);
   assert.equal(result.cached, true);
@@ -91,23 +92,52 @@ test('a fresh cached snapshot skips network requests and progressive updates', a
   assert.equal(result.quotes.get(101).lowest, 121);
 });
 
-test('switching professions preserves both snapshots and reuses the existing Tailoring cache', async t => {
+test('one refresh deduplicates items across professions and reuses the snapshot in either order', async t => {
   const { replies, fetch } = mockEnvironment(t);
   const { getMarket } = await openMarket();
-  await seedSnapshot(getMarket, replies);
-  const blacksmithingRecipes = [{ itemId: 102, reagents: [{ id: 1 }] }];
-  replies.push(marketBatch([1, 102], newerTimestamp, [[1, 32], [102, 132]]));
-  await getMarket(blacksmithingRecipes, { profession: 'blacksmithing' });
+  const tailoring = { recipes, extraItemIds: [103] };
+  const blacksmithing = {
+    recipes: [{ itemId: 102, reagents: [{ id: 1 }] }],
+    extraItemIds: [103, 104],
+  };
+  replies.push(
+    marketBatch([1, 102, 103, 104, ...firstBatch.slice(1, 97)], newerTimestamp, [[1, 32], [102, 132], [104, 134]]),
+    marketBatch([98, 99, 100, 101], newerTimestamp, [[101, 121]]),
+  );
+  await getMarket([blacksmithing, tailoring]);
 
   const { getMarket: readSavedMarket } = await openMarket();
-  const tailoring = await readSavedMarket(recipes, { profession: 'tailoring' });
-  const blacksmithing = await readSavedMarket(blacksmithingRecipes, { profession: 'blacksmithing' });
+  const saved = await readSavedMarket([tailoring, blacksmithing]);
 
-  assert.equal(fetch.mock.callCount(), 3);
-  assert.equal(tailoring.cached, true);
-  assert.equal(blacksmithing.cached, true);
-  assert.equal(tailoring.quotes.get(1).lowest, 21);
-  assert.equal(blacksmithing.quotes.get(1).lowest, 32);
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.equal(saved.cached, true);
+  assert.equal(saved.quotes.get(1).lowest, 32);
+  assert.equal(saved.quotes.get(101).lowest, 121);
+  assert.equal(saved.quotes.get(102).lowest, 132);
+  assert.equal(saved.quotes.get(104).lowest, 134);
+});
+
+test('old profession caches supply saved prices during the first shared refresh', async t => {
+  const { replies } = mockEnvironment(t);
+  const { getMarket } = await openMarket();
+  const savedAt = Date.now();
+  localStorage.setItem('forever-professions:v1:market:22', JSON.stringify({
+    savedAt,
+    value: { ids: '1,2', updatedAt: originalTimestamp, entries: [[1, { lowest: 11 }], [2, { lowest: 12 }]] },
+  }));
+  localStorage.setItem('forever-professions:v1:market:22:blacksmithing', JSON.stringify({
+    savedAt: savedAt + 1_000,
+    value: { ids: '1,3', updatedAt: newerTimestamp, entries: [[3, { lowest: 23 }]] },
+  }));
+
+  replies.push(marketBatch([1, 2, 3], newerTimestamp, [[1, 31], [2, 32], [3, 33]]));
+  const { updates, onUpdate } = progressLog();
+  await getMarket([{ recipes: [], extraItemIds: [1, 2, 3] }], { onUpdate });
+
+  assert.equal(updates[0].completed, 0);
+  assert.equal(updates[0].snapshot.stale, true);
+  assert.equal(updates[0].snapshot.updatedAt, originalTimestamp);
+  assert.deepEqual([...updates[0].snapshot.quotes], [[2, { lowest: 12 }], [3, { lowest: 23 }]]);
 });
 
 test('a forced refresh publishes cache, replaces each batch, and drops omitted quotes', async t => {
@@ -120,7 +150,7 @@ test('a forced refresh publishes cache, replaces each batch, and drops omitted q
   );
 
   const { updates, onUpdate } = progressLog();
-  const refreshing = getMarket(recipes, { force: true, onUpdate });
+  const refreshing = getMarket(catalogs, { force: true, onUpdate });
   assert.equal(updates.length, 1);
   assert.equal(fetch.mock.callCount(), 2);
   const result = await refreshing;
@@ -141,7 +171,7 @@ test('a forced refresh publishes cache, replaces each batch, and drops omitted q
   assert.strictEqual(result, final);
 
   const { getMarket: readSavedMarket } = await openMarket();
-  const saved = await readSavedMarket(recipes);
+  const saved = await readSavedMarket(catalogs);
   assert.deepEqual(saved.quotes, final.quotes);
   assert.equal(saved.updatedAt, oldestNewTimestamp);
   assert.equal(fetch.mock.callCount(), 4);
@@ -158,7 +188,7 @@ test('a failed refresh leaves emitted batches available and retains the previous
   );
 
   const { updates, onUpdate } = progressLog();
-  await assert.rejects(getMarket(recipes, { onUpdate }), /HTTP 500/);
+  await assert.rejects(getMarket(catalogs, { onUpdate }), /HTTP 500/);
   assert.deepEqual(updates.map(({ completed, total }) => [completed, total]), [[0, 2], [1, 2]]);
   const [cached, first] = updates.map(({ snapshot }) => snapshot);
   assert.equal(cached.stale, true);
@@ -172,7 +202,7 @@ test('a failed refresh leaves emitted batches available and retains the previous
   const { getMarket: retryMarket } = await openMarket();
   const retry = progressLog();
   replies.push({ ids: firstBatch, response: new Response(null, { status: 500 }) });
-  await assert.rejects(retryMarket(recipes, { onUpdate: retry.onUpdate }), /HTTP 500/);
+  await assert.rejects(retryMarket(catalogs, { onUpdate: retry.onUpdate }), /HTTP 500/);
   assert.equal(retry.updates.length, 1);
   assert.deepEqual(retry.updates[0].snapshot.quotes, cached.quotes);
   assert.equal(fetch.mock.callCount(), 5);
@@ -187,7 +217,7 @@ test('a cold refresh publishes available prices as each batch succeeds', async t
   );
 
   const { updates, onUpdate } = progressLog();
-  await getMarket(recipes, { onUpdate });
+  await getMarket(catalogs, { onUpdate });
   assert.deepEqual(updates.map(({ completed, total }) => [completed, total]), [[1, 2], [2, 2]]);
   assert.equal(updates[0].snapshot.quotes.has(101), false);
   assert.equal(updates[1].snapshot.quotes.get(101).lowest, 151);
@@ -202,7 +232,7 @@ test('a busy provider retries the same batch before continuing', async t => {
     marketBatch(lastBatch, newerTimestamp, [[101, 161]]),
   );
   const { updates, onUpdate } = progressLog();
-  const result = await getMarket(recipes, { onUpdate });
+  const result = await getMarket(catalogs, { onUpdate });
   assert.equal(fetch.mock.callCount(), 3);
   assert.deepEqual(updates.map(update => update.completed), [1, 2]);
   assert.equal(result.quotes.get(1).lowest, 61);
@@ -219,7 +249,7 @@ test('a timed-out batch gets one more attempt', async t => {
     { ids: [1], response: new DOMException('Request timed out', 'TimeoutError') },
     marketBatch([1], newerTimestamp, [[1, 71]]),
   );
-  const result = await getMarket([{ itemId: 1, reagents: [] }]);
+  const result = await getMarket([{ recipes: [{ itemId: 1, reagents: [] }] }]);
   assert.equal(fetch.mock.callCount(), 2);
   assert.equal(result.quotes.get(1).lowest, 71);
 });
@@ -234,7 +264,7 @@ test('changed item lists can show overlapping saved quotes while the provider st
   for (let attempt = 0; attempt < 2; attempt++) {
     replies.push({ ids: [1, 102], response: new Response(null, { status: 503, headers: { 'Retry-After': '0' } }) });
   }
-  await assert.rejects(getMarket(changed, { onUpdate }), { status: 503 });
+  await assert.rejects(getMarket([{ recipes: changed }], { onUpdate }), { status: 503 });
   assert.equal(fetch.mock.callCount(), 4);
   assert.equal(updates[0].completed, 0);
   assert.equal(updates[0].snapshot.stale, true);

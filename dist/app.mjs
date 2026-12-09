@@ -22,13 +22,9 @@ const PROFESSIONS = new Map([
   ['tailoring', 'Tailoring'],
   ['blacksmithing', 'Blacksmithing'],
 ]);
-const requestedProfession = new URLSearchParams(location.search).get('profession');
-const profession = PROFESSIONS.has(requestedProfession) ? requestedProfession : 'tailoring';
-const levelingPaths = getLevelingRoutes(profession);
-const levelingQuoteIds = levelingPaths.flatMap(path => [
-  ...(path.tools ?? []),
-  ...path.steps.flatMap(step => step.unlock?.items ?? []),
-].map(item => item.id));
+const levelingPaths = new Map([...PROFESSIONS.keys()].map(id => [id, getLevelingRoutes(id)]));
+const catalogRequests = new Map();
+let profession;
 const SOURCE_NAMES = { vendor: 'Vendor', market: 'Market value', lowest: 'Lowest buyout' };
 const OPPORTUNITY_METHOD_NAMES = { buy: 'Buy', craft: 'Craft', either: 'Either' };
 const sortValue = {
@@ -43,11 +39,10 @@ const sortValue = {
 };
 const preferences = loadPreferences();
 const savedFee = preferences.fees?.[AUCTION_HOUSE_KEY];
-const savedLevelingRange = preferences.levelingRanges?.[profession];
 
 const state = {
   catalog: null,
-  levelingRange: isLevelingRange(savedLevelingRange) ? savedLevelingRange : FULL_LEVELING_RANGE,
+  levelingRange: FULL_LEVELING_RANGE,
   levelingRoutes: [],
   levelingRoute: null,
   levelingStep: null,
@@ -290,7 +285,7 @@ function levelingStep({ from, to, yellow, recipe, crafts, materials, preparation
 }
 
 function buildScopedRoutes(range) {
-  return levelingPaths.map(route => {
+  return levelingPaths.get(profession).map(route => {
     const { key, name, note } = route;
     const plans = buildLevelingPlans(route, state.catalog.recipes, range);
     return { key, name, note, plans, plan: plans[0] };
@@ -609,7 +604,7 @@ function marketDate(market) {
 }
 
 async function loadMarket(force = false) {
-  if (!state.catalog || state.marketLoading || (!force && Date.now() < state.nextMarketCheckAt)) return;
+  if (state.marketLoading || (!force && Date.now() < state.nextMarketCheckAt)) return;
   state.marketLoading = true;
   const previousTimestamp = state.market?.updatedAt;
   let nextCheck = MARKET_TTL;
@@ -620,10 +615,22 @@ async function loadMarket(force = false) {
   setStatus(state.market ? 'Updating auction prices…' : 'Loading auction prices…', 'loading');
 
   try {
-    const market = await getMarket(state.catalog.recipes, {
-      profession,
+    const order = [profession, ...[...PROFESSIONS.keys()].filter(id => id !== profession)];
+    const catalogs = await Promise.allSettled(order.map(async id => {
+      const { recipes } = await loadCatalog(id);
+      const extraItemIds = levelingPaths.get(id).flatMap(path => [
+        ...(path.tools ?? []),
+        ...path.steps.flatMap(step => step.unlock?.items ?? []),
+      ].map(item => item.id));
+      return { recipes, extraItemIds };
+    }));
+    const available = catalogs.flatMap(catalog => catalog.status === 'fulfilled' ? [catalog.value] : []);
+    if (!available.length) throw catalogs[0].reason;
+    const complete = available.length === order.length;
+    if (!complete) nextCheck = MARKET_RETRY_INTERVAL;
+    const market = await getMarket(available, {
       force: force || state.marketNeedsRetry,
-      extraItemIds: levelingQuoteIds,
+      saveSnapshot: complete,
       onUpdate(snapshot, progress) {
         ({ completed, total } = progress);
         if (completed === total) return;
@@ -669,10 +676,24 @@ function refreshVisibleMarket() {
   if (document.visibilityState === 'visible') void loadMarket();
 }
 
-async function loadCatalog() {
-  const response = await fetch(`./${profession}.json`);
-  if (!response.ok) throw new Error(`Catalog returned HTTP ${response.status}.`);
-  state.catalog = await response.json();
+function loadCatalog(id) {
+  if (!catalogRequests.has(id)) {
+    const request = fetch(`./${id}.json`).then(async response => {
+      if (!response.ok) throw new Error(`Catalog returned HTTP ${response.status}.`);
+      const catalog = await response.json();
+      if (!Array.isArray(catalog?.recipes)) throw new Error('Recipe catalog is incomplete.');
+      return catalog;
+    }).catch(error => {
+      catalogRequests.delete(id);
+      throw error;
+    });
+    catalogRequests.set(id, request);
+  }
+  return catalogRequests.get(id);
+}
+
+function renderCatalog(catalog) {
+  state.catalog = catalog;
   const categories = [...new Set(state.catalog.recipes.map(categoryOf))].sort(byName.compare);
   $('category').insertAdjacentHTML('beforeend', categories.map(category => `<option value="${html(category)}">${html(category)}</option>`).join(''));
   $('legacy-control').hidden = !state.catalog.recipes.some(isLegacy);
@@ -852,16 +873,70 @@ document.addEventListener('keydown', event => {
 $('opportunity-formula').textContent = `Score = best positive net profit in gold × estimated sales/day ÷ (estimated sales/day + ${OPPORTUNITY_HALF_WEIGHT_VOLUME}).`;
 $('opportunity-weight').textContent = `At ${OPPORTUNITY_HALF_WEIGHT_VOLUME} estimated sales per day, profit gets half weight. The label shows which sourcing method gives that profit.`;
 
-const professionName = PROFESSIONS.get(profession);
-document.title = `${professionName} · The Craft Ledger`;
-document.querySelector('meta[name="description"]').content = `Level WoW: Forever ${professionName} from 1 to 300 and estimate crafting costs and profits using Forever AH prices.`;
-$('profession-title').textContent = professionName;
-$('profession-title').closest('.profession').dataset.profession = profession;
-$('skill-legend').textContent = `${professionName} skill`;
-$('recipe-caption').textContent = `${professionName} opportunity scores, estimated sales per day, material costs, and net profit`;
-for (const link of document.querySelectorAll('.site-nav [data-profession]')) {
-  if (link.dataset.profession === profession) link.setAttribute('aria-current', 'page');
-  else link.removeAttribute('aria-current');
+const professionLinks = document.querySelectorAll('.site-nav [data-profession]');
+
+function resetProfessionView() {
+  Object.assign(state, {
+    catalog: null, entries: [], activeRecipe: null,
+    levelingRoutes: [], levelingRoute: null, levelingStep: null,
+    query: '', category: '', profitFilter: '', includeLegacy: false,
+    sort: 'opportunity', direction: -1,
+  });
+  $('recipe-dialog').close();
+  $('settings-dialog').close();
+  $('search').value = '';
+  $('category').length = 1;
+  $('profit-filter').value = '';
+  $('include-legacy').checked = false;
+  $('legacy-control').hidden = true;
+  rangeForm.reset();
+  rangeForm.hidden = true;
+  rangeToggle.setAttribute('aria-expanded', 'false');
+  updateRangeFilters();
+  for (const id of ['total-count', 'priced-count', 'profit-count']) $(id).textContent = '—';
+  $('prev').disabled = true;
+  $('next').disabled = true;
+  $('page').textContent = '—';
+  $('rows').innerHTML = '<tr><td class="table-empty" colspan="7">Loading recipes…</td></tr>';
+  $('result-count').textContent = 'Loading recipes…';
+  $('catalog-credit').textContent = '';
+  $('leveling-title-range').textContent = '';
+  $('leveling-content').innerHTML = '<p class="leveling-note">Loading the leveling path…</p>';
+}
+
+async function selectProfession() {
+  const requested = new URLSearchParams(location.search).get('profession');
+  const selected = PROFESSIONS.has(requested) ? requested : 'tailoring';
+  if (selected === profession) return;
+  if (profession) resetProfessionView();
+  profession = selected;
+
+  const savedRange = preferences.levelingRanges?.[profession];
+  state.levelingRange = isLevelingRange(savedRange) ? savedRange : FULL_LEVELING_RANGE;
+  const name = PROFESSIONS.get(profession);
+  document.title = `${name} · The Craft Ledger`;
+  document.querySelector('meta[name="description"]').content = `Level WoW: Forever ${name} from 1 to 300 and estimate crafting costs and profits using Forever AH prices.`;
+  $('profession-title').textContent = name;
+  $('profession-title').closest('.profession').dataset.profession = profession;
+  $('skill-legend').textContent = `${name} skill`;
+  $('recipe-caption').textContent = `${name} opportunity scores, estimated sales per day, material costs, and net profit`;
+  for (const link of professionLinks) {
+    if (link.dataset.profession === profession) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+
+  try {
+    const catalog = await loadCatalog(selected);
+    if (selected !== profession || state.catalog === catalog) return;
+    renderCatalog(catalog);
+    if (location.hash === '#leveling-materials') $('leveling-materials')?.scrollIntoView();
+  } catch (error) {
+    if (selected !== profession) return;
+    $('rows').innerHTML = '<tr><td class="table-empty" colspan="7">Couldn’t load the recipe catalog. Reload the page to retry.</td></tr>';
+    $('result-count').textContent = 'Catalog unavailable';
+    $('leveling-content').textContent = 'Couldn’t load the recipe catalog. Reload the page to retry.';
+    console.warn(error);
+  }
 }
 
 function updateView() {
@@ -873,27 +948,31 @@ function updateView() {
   const skip = document.querySelector('.skip-link');
   skip.href = leveling ? '#leveling' : '#ledger';
   skip.textContent = leveling ? 'Skip to leveling path' : 'Skip to recipe ledger';
-  for (const link of document.querySelectorAll('.site-nav [data-profession]')) {
+  for (const link of professionLinks) {
     link.hash = leveling ? 'leveling' : '';
   }
 }
 
+for (const link of professionLinks) {
+  link.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (link.href !== location.href) history.pushState(null, '', link.href);
+    updateView();
+    void selectProfession();
+    window.scrollTo(0, 0);
+  });
+}
+window.addEventListener('popstate', () => {
+  updateView();
+  void selectProfession();
+});
 window.addEventListener('hashchange', () => {
   updateView();
   $(location.hash.slice(1))?.scrollIntoView();
 });
 updateView();
-
-try {
-  await loadCatalog();
-  if (location.hash === '#leveling-materials') $('leveling-materials')?.scrollIntoView();
-  document.addEventListener('visibilitychange', refreshVisibleMarket);
-  setInterval(refreshVisibleMarket, 60_000);
-  await loadMarket();
-} catch (error) {
-  $('rows').innerHTML = '<tr><td class="table-empty" colspan="7">Couldn’t load the recipe catalog. Reload the page to retry.</td></tr>';
-  $('result-count').textContent = 'Catalog unavailable';
-  $('leveling-content').textContent = 'Couldn’t load the recipe catalog. Reload the page to retry.';
-  setStatus('Couldn’t load the recipe catalog.', 'error');
-  console.warn(error);
-}
+void selectProfession();
+document.addEventListener('visibilitychange', refreshVisibleMarket);
+setInterval(refreshVisibleMarket, 60_000);
+void loadMarket();
