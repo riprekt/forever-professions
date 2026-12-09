@@ -1,0 +1,9 @@
+# The Craft Ledger
+
+Run `node serve.mjs` and open [the local preview](http://127.0.0.1:4177/). The deployable static site is in `dist`. It requires no build, dependencies, or API key.
+
+The recipe catalog comes from the WoW: Forever game client. Use **Include legacy recipes** to see Season of Discovery entries still present in the client. The build identifier is shown below the ledger.
+
+The calculator multiplies the quoted sale price by the recipe yield, then deducts the house cut and the total materials cost. Market value uses Forever AH’s historical estimate with lowest buyout as a fallback. Verified vendor costs are used when they are cheaper or provide the only quote. Each result estimates one craft sold as a single auction. The calculation excludes listing deposits and treats materials as purchases.
+
+The app fetches item prices in batches and stores recent snapshots locally. Recipes with missing prices or bound output remain browsable. Current prices are provided by [Forever AH](https://forever-ah.com/api/) and Blizzard’s Battle.net API. Default fee rates are based on [observed faction and Blackwater sales](https://wowfah.com/reports/wow-forever-auction-house-fees-measured).

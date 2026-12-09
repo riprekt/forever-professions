@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17141b">
+  <meta name="description" content="Browse WoW: Forever Tailoring recipes and estimate auction house profit from Forever AH prices.">
+  <title>Tailoring · The Craft Ledger</title>
+  <link rel="icon" type="image/png" href="./assets/mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Text:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#ledger">Skip to recipe ledger</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="./" aria-label="The Craft Ledger home">
+        <span class="brand-mark" aria-hidden="true"><i></i></span>
+        <span>The Craft Ledger</span>
+      </a>
+      <nav aria-label="Professions" class="site-nav"><a href="#ledger" aria-current="page">Tailoring</a></nav>
+      <a class="source-link" href="https://forever-ah.com/api/" target="_blank" rel="noopener">Forever AH API</a>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <section class="profession" aria-labelledby="profession-title">
+      <div class="profession-content">
+        <p class="eyebrow">WoW: Forever <span></span> Professions</p>
+        <h1 id="profession-title">Tailoring</h1>
+        <p class="subtitle">Browse recipes and see what’s worth crafting.</p>
+      </div>
+    </section>
+
+    <section class="market-bar" aria-label="Market summary">
+      <dl class="summary">
+        <div><dt>Catalog recipes</dt><dd id="total-count">—</dd></div>
+        <div><dt>Priced recipes</dt><dd id="priced-count">—</dd></div>
+        <div><dt>Profitable crafts</dt><dd id="profit-count" class="gain">—</dd></div>
+      </dl>
+      <div class="market-controls">
+        <label class="house-field" for="house"><span>Auction house</span><select id="house" disabled><option>Loading houses…</option></select></label>
+        <button class="icon-button refresh" id="refresh" type="button" title="Refresh auction prices" aria-label="Refresh auction prices" disabled><span aria-hidden="true">↻</span></button>
+      </div>
+    </section>
+
+    <section class="ledger" id="ledger" aria-labelledby="ledger-title">
+      <div class="ledger-head">
+        <div>
+          <h2 id="ledger-title">Recipe ledger</h2>
+          <p class="market-status" id="status" role="status" aria-live="polite" data-state="loading">Connecting to Forever AH…</p>
+        </div>
+        <button class="settings-button" id="open-settings" type="button"><span class="settings-icon" aria-hidden="true"></span><span id="settings-label">Market value · 5% cut</span></button>
+      </div>
+      <div class="filters" aria-label="Recipe filters">
+        <div class="search-field">
+          <span class="search-icon" aria-hidden="true"></span>
+          <label class="sr-only" for="search">Search recipes or materials</label>
+          <input type="search" id="search" placeholder="Search recipes or materials…" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+        <label class="filter-field"><span class="sr-only">Recipe category</span><select id="category"><option value="">All categories</option></select></label>
+        <label class="filter-field"><span class="sr-only">Profitability</span><select id="profit-filter"><option value="">All profitability</option><option value="profitable">Profitable</option><option value="priced">Fully priced</option><option value="unpriced">Unavailable profit</option></select></label>
+      </div>
+      <label class="legacy-control" id="legacy-control" hidden><input type="checkbox" id="include-legacy"> Include legacy recipes</label>
+
+      <div class="table-shell">
+        <table>
+          <caption class="sr-only">Tailoring recipes and estimated auction house profit per craft</caption>
+          <thead><tr>
+            <th scope="col" data-column="name"><button data-sort="name" type="button">Recipe <i></i></button></th>
+            <th scope="col" data-column="skill"><button data-sort="skill" type="button">Skill <i></i></button></th>
+            <th scope="col" data-column="cost"><button data-sort="cost" type="button">Craft cost <i></i></button></th>
+            <th scope="col" data-column="revenue"><button data-sort="revenue" type="button">Sale value <i></i></button></th>
+            <th scope="col" data-column="profit" aria-sort="descending"><button data-sort="profit" type="button">Net profit <i></i></button></th>
+            <th scope="col"><span class="sr-only">Open recipe</span></th>
+          </tr></thead>
+          <tbody id="rows"><tr><td class="table-empty" colspan="6">Loading the Tailoring catalog…</td></tr></tbody>
+        </table>
+        <div class="table-foot">
+          <p id="result-count" aria-live="polite">Loading recipes…</p>
+          <div class="pagination" aria-label="Recipe pages">
+            <button type="button" class="icon-button" id="prev" aria-label="Previous page" disabled><span class="chevron left" aria-hidden="true"></span></button>
+            <span id="page">1 / 1</span>
+            <button type="button" class="icon-button" id="next" aria-label="Next page" disabled><span class="chevron" aria-hidden="true"></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Prices by <a href="https://forever-ah.com/api/" target="_blank" rel="noopener">Forever AH</a> and Blizzard’s Battle.net API. <span id="catalog-credit"></span></p>
+      <p>Crafting estimates exclude listing deposits.</p>
+    </footer>
+  </main>
+
+  <dialog id="recipe-dialog" class="recipe-dialog" aria-labelledby="recipe-title">
+    <article id="recipe-detail"></article>
+    <form method="dialog" class="dialog-close"><button type="submit" class="icon-button" aria-label="Close recipe">×</button></form>
+  </dialog>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <h2 id="settings-title">Pricing assumptions</h2>
+      <label class="setting-field" for="basis">Price basis
+        <select id="basis"><option value="market">Market value</option><option value="lowest">Lowest buyout</option></select>
+      </label>
+      <p id="basis-help" class="field-help">Market value uses Forever AH’s weighted historical estimate.</p>
+      <label class="setting-field" for="fee">Auction house cut (%)
+        <input id="fee" type="number" min="0" max="100" step="0.01" required>
+      </label>
+      <p class="field-help">Applied to the full sale value of one craft.</p>
+      <div class="dialog-actions">
+        <button type="button" class="quiet-button" id="cancel-settings">Cancel</button>
+        <button type="submit" class="primary-button">Apply settings</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
