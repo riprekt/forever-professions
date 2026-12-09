@@ -1,4 +1,5 @@
 import { getEconomics, getHouses, getMarket } from './market.mjs';
+import { createMaterialPlanner } from './materials.mjs';
 
 const $ = id => document.getElementById(id);
 const html = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -21,6 +22,7 @@ const state = {
   market: null,
   controller: null,
   basis: preferences.basis === 'lowest' ? 'lowest' : 'market',
+  costMode: preferences.costMode === 'buy' ? 'buy' : 'plan',
   fee: 0.05,
   query: '',
   category: '',
@@ -88,10 +90,16 @@ function updateSettingsLabel() {
 }
 
 function rebuildEntries() {
-  state.entries = (state.catalog?.recipes ?? []).map(recipe => ({
-    recipe,
-    economics: getEconomics(recipe, state.market?.quotes, { fee: state.fee, basis: state.basis }),
-  }));
+  const recipes = state.catalog?.recipes ?? [];
+  const quotes = state.market?.quotes;
+  const planMaterials = createMaterialPlanner(recipes, quotes, { basis: state.basis });
+  state.entries = recipes.map(recipe => {
+    const buy = getEconomics(recipe, quotes, { fee: state.fee, basis: state.basis });
+    const plan = planMaterials(recipe);
+    const planProfit = plan.cost === null || buy.net === null ? null : buy.net - plan.cost;
+    const economics = state.costMode === 'buy' ? buy : { ...buy, cost: plan.cost, profit: planProfit };
+    return { recipe, buy, plan, planProfit, economics };
+  });
   const available = state.entries.filter(entry => !isLegacy(entry.recipe));
   $('total-count').textContent = state.catalog ? integer.format(available.length) : '—';
   $('priced-count').textContent = state.market ? integer.format(available.filter(entry => entry.economics.profit !== null).length) : '—';
@@ -161,11 +169,67 @@ function detailLine(label, value, className = '') {
   return `<div><dt>${label}</dt><dd class="${className}">${value}</dd></div>`;
 }
 
+function priceColor(value) { return value > 0 ? 'gain' : value < 0 ? 'loss' : ''; }
+
+function includesCooldown(reagents) {
+  return reagents.some(reagent => reagent.crafts.some(step => step.cooldownSeconds > 0 || includesCooldown(step.reagents)));
+}
+
+function comparison(entry) {
+  const { buy, plan, planProfit } = entry;
+  const savings = buy.cost === null || plan.cost === null ? null : buy.cost - plan.cost;
+  const selected = mode => state.costMode === mode ? ' class="active-mode"' : '';
+  let note = '';
+  if (savings > 0) note = `Buy or craft saves ${money(savings)} per craft.`;
+  else if (plan.usedCrafting && buy.cost === null) note = 'Crafting fills a gap in the available purchase prices.';
+  else if (plan.cost !== null) note = 'Buying all materials is as cheap as any available crafting option.';
+  const cooldown = includesCooldown(plan.reagents) ? '<p class="comparison-note cooldown-note">The crafting estimate includes cooldowns.</p>' : '';
+  return `<div class="comparison"><table>
+    <caption class="sr-only">Buy versus craft comparison per finished craft</caption>
+    <thead><tr><th scope="col">Per craft</th><th scope="col"${selected('buy')}>Buy all</th><th scope="col"${selected('plan')}>Buy or craft</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Materials</th><td>${money(buy.cost)}</td><td>${money(plan.cost)}</td></tr>
+      <tr><th scope="row">Net profit</th><td class="${priceColor(buy.profit)}">${money(buy.profit, true)}</td><td class="${priceColor(planProfit)}">${money(planProfit, true)}</td></tr>
+    </tbody>
+  </table></div>${note ? `<p class="comparison-note">${note}</p>` : ''}${cooldown}`;
+}
+
+function craftingTime(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.ceil((seconds % 3600) / 60);
+  return [hours ? `${integer.format(hours)}h` : '', minutes ? `${integer.format(minutes)}m` : ''].filter(Boolean).join(' ');
+}
+
+function craftStep(step) {
+  const requirements = [];
+  if (step.batches > 1 && step.cooldownSeconds) requirements.push(`${integer.format(step.batches)} crafts`);
+  if (step.skill != null) requirements.push(`Skill ${integer.format(step.skill)}`);
+  if (step.station) requirements.push(step.station);
+  if (step.cooldownSeconds) requirements.push(`${craftingTime(step.cooldownSeconds)} cooldown per craft`);
+  const inputs = step.reagents.map(reagent => `<li>${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)} · ${money(reagent.cost)}${reagent.crafts.map(craftStep).join('')}</li>`).join('');
+  return `<div class="craft-step"><details><summary>Make ${integer.format(step.quantity)} ${html(step.name)} · ${money(step.cost)}</summary>
+    ${inputs ? `<ul>${inputs}</ul>` : ''}</details>
+    ${requirements.length ? `<p>${html(requirements.join(' · '))}</p>` : ''}</div>`;
+}
+
+function materialPlan(plan) {
+  return plan.reagents.map(reagent => {
+    const desc = [];
+    if (reagent.buyQuantity > 0) desc.push(reagent.crafts.length ? `Buy ${integer.format(reagent.buyQuantity)}` : (SOURCE_NAMES[reagent.source] ?? 'Buy'));
+    if (reagent.craftQuantity > 0) desc.push(`Craft ${integer.format(reagent.craftQuantity)}`);
+    if (reagent.surplus > 0) desc.push(`${integer.format(reagent.surplus)} left over`);
+    const label = desc.join(' · ') || 'Price unavailable';
+    return `<li class="material-row"><div>${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)}
+      <small>${html(label)}</small>${reagent.crafts.map(craftStep).join('')}</div><span>${money(reagent.cost)}</span></li>`;
+  }).join('');
+}
+
 function renderDetails(id) {
   const entry = state.entries.find(candidate => String(candidate.recipe.id) === id);
   if (!entry) return false;
-  const { recipe, economics } = entry;
-  const { reason, cost, revenue, fee, profit, salePrice, saleSource, roi, reagents, soldPerDay } = economics;
+  const { recipe, economics, plan } = entry;
+  const { reason, cost, revenue, fee, profit, salePrice, saleSource, soldPerDay } = economics;
+  const roi = profit === null || !cost ? null : profit / cost;
   const notes = [categoryOf(recipe), `Makes ${integer.format(recipe.quantity)}`];
   if (recipe.skill != null) notes.unshift(`Skill ${recipe.skillApproximate ? '≈' : ''}${integer.format(recipe.skill)}`);
   const warnings = [];
@@ -175,30 +239,26 @@ function renderDetails(id) {
   else if (reason === 'unknown-binding') warnings.push('The crafted item’s tradeability is unverified.');
   else if (!state.market) warnings.push('Auction prices are unavailable for this view.');
   else if (reason === 'missing-output') warnings.push('Forever AH has no sale price for this item under the current pricing settings.');
-  if (state.market && economics.missingReagents.length) warnings.push('One or more materials have no price under the current pricing settings.');
-  const materials = reagents.map(reagent => {
-    const unit = reagent.unitCost === null ? 'Price unavailable' : `${money(reagent.unitCost)} each · ${SOURCE_NAMES[reagent.source]}`;
-    return `<li class="material-row"><span>${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)}<small>${unit}</small></span><span>${money(reagent.cost)}</span></li>`;
-  }).join('');
+  if (state.market && plan.missingReagents.length) warnings.push('The calculator couldn’t price every material, even with intermediate crafting.');
+  const materials = materialPlan(plan);
   const saleBasis = saleSource ? ` <small class="muted">(${SOURCE_NAMES[saleSource]})</small>` : '';
-  const color = profit > 0 ? 'gain' : profit < 0 ? 'loss' : '';
   const demand = soldPerDay === null ? '—' : decimal.format(soldPerDay);
 
   $('recipe-detail').innerHTML = `
     <div class="detail-title">${mark(recipe)}<div><h2 id="recipe-title">${html(recipe.name)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
     ${warnings.map(warning => `<p class="detail-reason">${warning}</p>`).join('')}
+    ${comparison(entry)}
     <dl class="detail-list">
-      ${detailLine('Material cost', money(cost))}
       ${detailLine(`Sale price per item${saleBasis}`, money(salePrice))}
       ${detailLine('Gross sale value', money(revenue))}
       ${detailLine(`Auction cut (${decimal.format(state.fee * 100)}%)`, money(fee))}
-      ${detailLine('Net profit per craft', money(profit, true), color)}
+      ${detailLine('Net sale proceeds', money(economics.net))}
     </dl>
     <p class="detail-meta">Return on cost ${roi === null ? '—' : percent.format(roi)} · Estimated sales/day ${demand}</p>
-    <h3 class="detail-heading">Materials</h3>
+    <h3 class="detail-heading">Material sourcing plan</h3>
     ${materials ? `<ul class="material-list">${materials}</ul>` : '<p class="muted">No item reagents listed in the game data.</p>'}
     ${recipe.station ? `<p class="detail-meta">Crafting station · ${html(recipe.station)}</p>` : ''}
-    <p class="detail-foot">Estimated sales/day includes listings that may have been cancelled. Lowest buyout is a per-unit quote and available stack sizes can affect your actual cost.</p>`;
+    <p class="detail-foot">Craft estimates assume you know the recipe and can use its station and cooldown. Available stacks can affect purchase costs. Estimated sales/day can include cancelled listings.</p>`;
   return true;
 }
 
@@ -296,6 +356,18 @@ async function loadCatalog() {
 }
 
 function resetPage() { state.page = 1; renderRows(); }
+
+for (const input of document.querySelectorAll('input[name="cost-mode"]')) {
+  input.checked = input.value === state.costMode;
+  input.addEventListener('change', () => {
+    if (!input.checked) return;
+    state.costMode = input.value;
+    preferences.costMode = state.costMode;
+    savePreferences();
+    state.page = 1;
+    rebuildEntries();
+  });
+}
 
 $('search').addEventListener('input', event => { state.query = event.target.value.trim().toLowerCase(); resetPage(); });
 $('category').addEventListener('change', event => { state.category = event.target.value; resetPage(); });

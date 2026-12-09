@@ -65,7 +65,14 @@
         <label class="filter-field"><span class="sr-only">Recipe category</span><select id="category"><option value="">All categories</option></select></label>
         <label class="filter-field"><span class="sr-only">Profitability</span><select id="profit-filter"><option value="">All profitability</option><option value="profitable">Profitable</option><option value="priced">Fully priced</option><option value="unpriced">Unavailable profit</option></select></label>
       </div>
-      <label class="legacy-control" id="legacy-control" hidden><input type="checkbox" id="include-legacy"> Include legacy recipes</label>
+      <div class="filter-options">
+        <fieldset class="cost-mode">
+          <legend class="sr-only">Material sourcing for ledger estimates</legend>
+          <label><input type="radio" name="cost-mode" value="buy" id="mode-buy"><span>Buy all</span></label>
+          <label><input type="radio" name="cost-mode" value="plan" id="mode-plan" checked><span>Buy or craft</span></label>
+        </fieldset>
+        <label class="legacy-control" id="legacy-control" hidden><input type="checkbox" id="include-legacy"> Include legacy recipes</label>
+      </div>
 
       <div class="table-shell">
         <table>
