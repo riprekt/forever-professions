@@ -21,7 +21,10 @@
         <span class="brand-mark" aria-hidden="true"><i></i></span>
         <span>The Craft Ledger</span>
       </a>
-      <nav aria-label="Professions" class="site-nav"><a href="#ledger" aria-current="page">Tailoring</a></nav>
+      <nav aria-label="Professions" class="site-nav">
+        <a href="./" data-profession="tailoring" aria-current="page">Tailoring</a>
+        <a href="?profession=blacksmithing" data-profession="blacksmithing">Blacksmithing</a>
+      </nav>
       <a class="source-link" href="https://forever-ah.com/api/" target="_blank" rel="noopener">Forever AH API</a>
     </div>
   </header>
@@ -63,28 +66,63 @@
           <kbd aria-hidden="true">/</kbd>
         </div>
         <label class="filter-field"><span class="sr-only">Recipe category</span><select id="category"><option value="">All categories</option></select></label>
-        <label class="filter-field"><span class="sr-only">Profitability</span><select id="profit-filter"><option value="">All profitability</option><option value="profitable">Profitable (either method)</option><option value="priced">Any profit estimate</option><option value="unpriced">Profit unavailable</option></select></label>
+        <label class="filter-field"><span class="sr-only">Profitability</span><select id="profit-filter"><option value="">All profitability</option><option value="opportunity">Positive opportunity</option><option value="profitable">Profitable (either method)</option><option value="priced">Any profit estimate</option><option value="unpriced">Profit unavailable</option></select></label>
+        <button class="settings-button range-toggle" id="toggle-ranges" type="button" aria-controls="range-filters" aria-expanded="false">Advanced filters<span id="range-count" hidden></span></button>
       </div>
-      <label class="legacy-control" id="legacy-control" hidden><input type="checkbox" id="include-legacy"> Include legacy recipes</label>
+      <form class="range-filters" id="range-filters" aria-label="Advanced recipe filters" hidden novalidate>
+        <div class="range-fields">
+          <fieldset class="range-group">
+            <legend id="skill-legend">Tailoring skill</legend>
+            <label class="range-field" for="min-skill">Min skill<input id="min-skill" type="number" min="0" step="1" inputmode="numeric" placeholder="Any"></label>
+            <label class="range-field" for="max-skill">Max skill<input id="max-skill" type="number" min="0" step="1" inputmode="numeric" placeholder="Any"></label>
+          </fieldset>
+          <fieldset class="range-group">
+            <legend>Material cost (gold)</legend>
+            <label class="range-field" for="min-cost">Min cost<input id="min-cost" type="number" min="0" step="0.0001" inputmode="decimal" placeholder="Any"></label>
+            <label class="range-field" for="max-cost">Max cost<input id="max-cost" type="number" min="0" step="0.0001" inputmode="decimal" placeholder="Any"></label>
+          </fieldset>
+          <fieldset class="range-group">
+            <legend>Profit and volume</legend>
+            <label class="range-field" for="min-profit">Min profit (gold)<input id="min-profit" type="number" step="0.0001" inputmode="decimal" placeholder="Any" title="Net profit per craft"></label>
+            <label class="range-field" for="min-volume">Min sold/day<input id="min-volume" type="number" min="0" step="any" inputmode="decimal" placeholder="Any" title="Estimated sales per day"></label>
+          </fieldset>
+        </div>
+        <div class="range-actions">
+          <label class="range-field range-method" for="estimate-method">Cost &amp; profit method<select id="estimate-method"><option value="either">Either method</option><option value="buy">Buy</option><option value="craft">Craft</option></select></label>
+          <p id="range-error" class="range-error" role="status"></p>
+          <button class="quiet-button" id="clear-ranges" type="button" disabled>Clear advanced filters</button>
+        </div>
+      </form>
+      <div class="ledger-options">
+        <label class="legacy-control" id="legacy-control" hidden><input type="checkbox" id="include-legacy"> Include legacy recipes</label>
+        <details class="opportunity-help">
+          <summary>How Opportunity is scored</summary>
+          <p id="opportunity-formula"></p>
+          <p id="opportunity-weight"></p>
+        </details>
+      </div>
 
       <div class="table-shell">
         <table class="recipe-table">
-          <caption class="sr-only">Tailoring recipe material costs and estimated net profit per craft for both sourcing methods</caption>
+          <caption class="sr-only" id="recipe-caption">Tailoring opportunity scores, estimated sales per day, material costs, and net profit</caption>
           <thead><tr>
-            <th scope="col"><button data-sort="name" type="button">Recipe <i></i></button></th>
+            <th scope="col" aria-sort="descending">
+              <div class="recipe-sorts"><button data-sort="name" type="button">Recipe <i></i></button><button data-sort="opportunity" data-active-sort type="button" aria-label="Opportunity"><span class="opportunity-sort-long">Opportunity</span><span class="opportunity-sort-short" aria-hidden="true">Score</span> <i></i></button></div>
+            </th>
             <th scope="col" class="skill-column"><button data-sort="skill" type="button">Skill <i></i></button></th>
             <th scope="col" class="sale-column"><button data-sort="revenue" type="button">Sale value <i></i></button></th>
+            <th scope="col" class="volume-column"><button data-sort="volume" type="button" aria-label="Estimated sales per day" title="Estimated sales per day, including listings that may have been cancelled">Est. sold/day <i></i></button></th>
             <th scope="col" class="strategy-column">
-              <span class="strategy-title">Buy all</span>
-              <div class="strategy-sorts"><button data-sort="buyProfit" type="button" aria-label="Buy all net profit">Profit <i></i></button><button data-sort="buyCost" type="button" aria-label="Buy all material cost">Cost <i></i></button></div>
+              <span class="strategy-title">Buy</span>
+              <div class="strategy-sorts"><button data-sort="buyProfit" type="button" aria-label="Buy net profit">Profit <i></i></button><button data-sort="buyCost" type="button" aria-label="Buy material cost">Cost <i></i></button></div>
             </th>
-            <th scope="col" class="strategy-column" aria-sort="descending">
-              <span class="strategy-title">Buy or craft</span>
-              <div class="strategy-sorts"><button data-sort="planProfit" data-active-sort type="button" aria-label="Buy or craft net profit">Profit <i></i></button><button data-sort="planCost" type="button" aria-label="Buy or craft material cost">Cost <i></i></button></div>
+            <th scope="col" class="strategy-column">
+              <span class="strategy-title">Craft</span>
+              <div class="strategy-sorts"><button data-sort="craftProfit" type="button" aria-label="Craft net profit">Profit <i></i></button><button data-sort="craftCost" type="button" aria-label="Craft material cost">Cost <i></i></button></div>
             </th>
             <th scope="col" class="open-column"><span class="sr-only">Open recipe</span></th>
           </tr></thead>
-          <tbody id="rows"><tr><td class="table-empty" colspan="6">Loading the Tailoring catalog…</td></tr></tbody>
+          <tbody id="rows"><tr><td class="table-empty" colspan="7">Loading recipes…</td></tr></tbody>
         </table>
         <div class="table-foot">
           <p id="result-count" aria-live="polite">Loading recipes…</p>
@@ -99,7 +137,7 @@
 
     <footer class="footer">
       <p>Prices by <a href="https://forever-ah.com/api/" target="_blank" rel="noopener">Forever AH</a> and Blizzard’s Battle.net API. <span id="catalog-credit"></span></p>
-      <p>Crafting estimates exclude listing deposits.</p>
+      <p>Estimated sales can include cancelled listings. Profit excludes listing deposits.</p>
     </footer>
   </main>
 

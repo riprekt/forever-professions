@@ -112,37 +112,57 @@ function marketResult(snapshot, cached, stale) {
   return { quotes: new Map(snapshot.entries), updatedAt: snapshot.updatedAt, cached, stale };
 }
 
-export async function getMarket(recipes, { force = false } = {}) {
+function olderTimestamp(first, second) {
+  if (!Number.isFinite(Date.parse(second))) return first;
+  return first === null || Date.parse(second) < Date.parse(first) ? second : first;
+}
+
+export async function getMarket(recipes, { profession = 'tailoring', force = false, onUpdate } = {}) {
   const ids = itemIds(recipes);
   const idList = ids.join(',');
-  const key = `market:${AUCTION_HOUSE_KEY}`;
+  const key = profession === 'tailoring' ? `market:${AUCTION_HOUSE_KEY}` : `market:${AUCTION_HOUSE_KEY}:${profession}`;
   const stored = readCache(key);
   const cached = stored?.value?.ids === idList ? stored : null;
-  if (!force && isFresh(cached, MARKET_TTL)) return marketResult(cached.value, true, false);
+  const fresh = isFresh(cached, MARKET_TTL);
+  if (!force && fresh) return marketResult(cached.value, true, false);
 
-  const quotes = new Map();
+  const previous = isFresh(cached, FALLBACK_TTL) ? cached.value : null;
+  const quotes = new Map(previous?.entries);
   const total = Math.ceil(ids.length / MAX_IDS);
   let updatedAt = null;
+  let result = { quotes, updatedAt, cached: false, stale: false };
 
-  try {
-    for (let completed = 0; completed < total; completed++) {
-      const chunk = ids.slice(completed * MAX_IDS, (completed + 1) * MAX_IDS);
-      const data = await request(`/v1/houses/${AUCTION_HOUSE_KEY}/market?ids=${chunk.join(',')}&limit=${MAX_IDS}`);
-      if (!Array.isArray(data.rows) || data.total > data.rows.length) {
-        throw new Error('Forever AH returned an incomplete market snapshot.');
-      }
-      if (Number.isFinite(Date.parse(data.as_of)) && (!updatedAt || Date.parse(data.as_of) < Date.parse(updatedAt))) {
-        updatedAt = data.as_of;
-      }
-      for (const row of data.rows) quotes.set(row.item.item_id, normalizeQuote(row));
-    }
-    const snapshot = { ids: idList, entries: [...quotes], updatedAt };
-    writeCache(key, snapshot);
-    return marketResult(snapshot, false, false);
-  } catch (error) {
-    if (isFresh(cached, FALLBACK_TTL)) return marketResult(cached.value, true, true);
-    throw error;
+  if (previous && total > 0) {
+    onUpdate?.(marketResult(previous, true, !fresh), { completed: 0, total });
   }
+
+  for (let batch = 0; batch < total; batch++) {
+    const chunk = ids.slice(batch * MAX_IDS, (batch + 1) * MAX_IDS);
+    const data = await request(`/v1/houses/${AUCTION_HOUSE_KEY}/market?ids=${chunk.join(',')}&limit=${MAX_IDS}`);
+    if (!Array.isArray(data?.rows) || data.total > data.rows.length) {
+      throw new Error('Forever AH returned an incomplete market snapshot.');
+    }
+
+    const requested = new Set(chunk);
+    for (const id of requested) quotes.delete(id);
+    for (const row of data.rows) {
+      if (requested.has(row.item.item_id)) quotes.set(row.item.item_id, normalizeQuote(row));
+    }
+    updatedAt = olderTimestamp(updatedAt, data.as_of);
+
+    const completed = batch + 1;
+    const carriesPrevious = previous !== null && completed < total;
+    result = {
+      quotes: new Map(quotes),
+      updatedAt: carriesPrevious ? olderTimestamp(updatedAt, previous.updatedAt) : updatedAt,
+      cached: false,
+      stale: carriesPrevious && !fresh,
+    };
+    onUpdate?.(result, { completed, total });
+  }
+
+  writeCache(key, { ids: idList, entries: [...quotes], updatedAt });
+  return result;
 }
 
 function auctionQuote(quote, basis) {

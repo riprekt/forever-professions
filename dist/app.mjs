@@ -1,5 +1,7 @@
 import { AUCTION_HOUSE_KEY, getEconomics, getMarket } from './market.mjs';
 import { createMaterialPlanner } from './materials.mjs';
+import { getOpportunity, OPPORTUNITY_HALF_WEIGHT_VOLUME } from './opportunity.mjs';
+import { matchesRanges } from './ranges.mjs';
 
 const $ = id => document.getElementById(id);
 const html = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -12,14 +14,23 @@ const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFrac
 const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 const PAGE_SIZE = 12;
 const PREFERENCES = 'craft-ledger:preferences';
+const PROFESSIONS = new Map([
+  ['tailoring', 'Tailoring'],
+  ['blacksmithing', 'Blacksmithing'],
+]);
+const requestedProfession = new URLSearchParams(location.search).get('profession');
+const profession = PROFESSIONS.has(requestedProfession) ? requestedProfession : 'tailoring';
 const SOURCE_NAMES = { vendor: 'Vendor', market: 'Market value', lowest: 'Lowest buyout' };
+const OPPORTUNITY_METHOD_NAMES = { buy: 'Buy', craft: 'Craft', either: 'Either' };
 const sortValue = {
   skill: entry => entry.recipe.skill,
   revenue: entry => entry.buy.revenue,
+  volume: entry => entry.buy.soldPerDay,
   buyProfit: entry => entry.buy.profit,
   buyCost: entry => entry.buy.cost,
-  planProfit: entry => entry.planProfit,
-  planCost: entry => entry.plan.cost,
+  craftProfit: entry => entry.craftProfit,
+  craftCost: entry => entry.craft.cost,
+  opportunity: entry => entry.opportunity.score,
 };
 const preferences = loadPreferences();
 const savedFee = preferences.fees?.[AUCTION_HOUSE_KEY];
@@ -32,8 +43,9 @@ const state = {
   query: '',
   category: '',
   profitFilter: '',
+  ranges: {},
   includeLegacy: false,
-  sort: 'planProfit',
+  sort: 'opportunity',
   direction: -1,
   page: 1,
   activeRecipe: null,
@@ -81,7 +93,7 @@ function mark(recipe) {
   let symbol = '✧';
   if (/bag|container/.test(category)) { kind = 'bags'; symbol = '▣'; }
   else if (/material|thread|bolt|reagent/.test(category)) { kind = 'materials'; symbol = '▧'; }
-  else if (/armor|gear|robe|vest|glove|pant|boot|head|shoulder|bracer|belt|cloak|set/.test(category)) { kind = 'armor'; symbol = '♜'; }
+  else if (/armor|gear|robe|vest|glove|pant|boot|head|shoulder|bracer|belt|cloak|set|^plate |^mail |shield/.test(category)) { kind = 'armor'; symbol = '♜'; }
   return `<span class="item-mark" data-kind="${kind}" aria-hidden="true">${symbol}</span>`;
 }
 
@@ -89,11 +101,11 @@ function updateSettingsLabel() {
   $('settings-label').textContent = `${SOURCE_NAMES[state.basis]} · ${decimal.format(state.fee * 100)}% cut`;
 }
 
-function hasProfitEstimate({ buy, planProfit }) {
-  return Number.isFinite(buy.profit) || Number.isFinite(planProfit);
+function hasProfitEstimate({ buy, craftProfit }) {
+  return Number.isFinite(buy.profit) || Number.isFinite(craftProfit);
 }
 
-function isProfitable({ buy, planProfit }) { return buy.profit > 0 || planProfit > 0; }
+function isProfitable({ buy, craftProfit }) { return buy.profit > 0 || craftProfit > 0; }
 
 function rebuildEntries() {
   const recipes = state.catalog?.recipes ?? [];
@@ -101,9 +113,10 @@ function rebuildEntries() {
   const planMaterials = createMaterialPlanner(recipes, quotes, { basis: state.basis });
   state.entries = recipes.map(recipe => {
     const buy = getEconomics(recipe, quotes, { fee: state.fee, basis: state.basis });
-    const plan = planMaterials(recipe);
-    const planProfit = plan.cost === null || buy.net === null ? null : buy.net - plan.cost;
-    return { recipe, buy, plan, planProfit };
+    const craft = planMaterials(recipe);
+    const craftProfit = craft.cost === null || buy.net === null ? null : buy.net - craft.cost;
+    const opportunity = getOpportunity(buy.profit, craftProfit, buy.soldPerDay);
+    return { recipe, buy, craft, craftProfit, opportunity };
   });
   const available = state.entries.filter(entry => !isLegacy(entry.recipe));
   $('total-count').textContent = state.catalog ? integer.format(available.length) : '—';
@@ -132,9 +145,11 @@ function matches(entry) {
   const { recipe } = entry;
   if (!state.includeLegacy && isLegacy(recipe)) return false;
   if (state.category && categoryOf(recipe) !== state.category) return false;
+  if (state.profitFilter === 'opportunity' && !(entry.opportunity.score > 0)) return false;
   if (state.profitFilter === 'profitable' && !isProfitable(entry)) return false;
   if (state.profitFilter === 'priced' && !hasProfitEstimate(entry)) return false;
   if (state.profitFilter === 'unpriced' && hasProfitEstimate(entry)) return false;
+  if (!matchesRanges(entry, state.ranges)) return false;
   if (!state.query) return true;
   const names = [recipe.name, recipe.itemId, recipe.id, ...recipe.reagents.map(reagent => reagent.name)].join(' ').toLowerCase();
   return state.query.split(/\s+/).every(term => names.includes(term));
@@ -144,24 +159,38 @@ function strategyCell(cost, profit) {
   return `<td class="strategy-column"><strong class="strategy-profit ${priceColor(profit)}">${money(profit, true)}</strong><span class="strategy-cost">Cost ${money(cost)}</span></td>`;
 }
 
+function dailyVolume(value) {
+  return Number.isFinite(value) ? decimal.format(value) : '—';
+}
+
+function formatOpportunity({ score, method }) {
+  if (score === null) return '';
+  const formatted = score > 0 && score < 0.01 ? `<${decimal.format(0.01)}` : decimal.format(score);
+  return `${formatted}${method ? ` · ${OPPORTUNITY_METHOD_NAMES[method]}` : ''}`;
+}
+
 function renderRows() {
   if (!state.catalog) return;
+  const rows = $('rows');
+  const focusedRecipe = document.activeElement?.dataset.recipe;
   const entries = state.entries.filter(matches).sort(compareEntries);
   const pages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
   state.page = Math.min(state.page, pages);
   const start = (state.page - 1) * PAGE_SIZE;
 
-  $('rows').innerHTML = entries.slice(start, start + PAGE_SIZE).map(({ recipe, buy, plan, planProfit }) => {
+  rows.innerHTML = entries.slice(start, start + PAGE_SIZE).map(({ recipe, buy, craft, craftProfit, opportunity }) => {
     const notes = [categoryOf(recipe)];
     if (recipe.quantity > 1) notes.push(`Makes ${integer.format(recipe.quantity)}`);
     if (isLegacy(recipe)) notes.push('Legacy');
     else if (buy.reason === 'bound') notes.push('Bound');
+    const score = opportunity.score > 0 ? `<span class="item-opportunity">Score ${html(formatOpportunity(opportunity))}</span>` : '';
     return `<tr data-id="${html(recipe.id)}">
-      <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${mark(recipe)}<span><span class="item-name">${html(recipe.name)}</span><span class="item-sub">${html(notes.join(' · '))}</span></span></button></td>
+      <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${mark(recipe)}<span><span class="item-name">${html(recipe.name)}</span><span class="item-sub">${html(notes.join(' · '))}</span>${score}</span></button></td>
       <td class="skill-column">${recipe.skill == null ? '—' : integer.format(recipe.skill)}</td>
-      <td class="sale-column">${money(buy.revenue)}</td>${strategyCell(buy.cost, buy.profit)}${strategyCell(plan.cost, planProfit)}
+      <td class="sale-column">${money(buy.revenue)}</td><td class="volume-column">${dailyVolume(buy.soldPerDay)}</td>${strategyCell(buy.cost, buy.profit)}${strategyCell(craft.cost, craftProfit)}
       <td class="open-column" aria-hidden="true"><span class="chevron"></span></td></tr>`;
-  }).join('') || '<tr><td class="table-empty" colspan="6">No recipes match the current filters.</td></tr>';
+  }).join('') || '<tr><td class="table-empty" colspan="7">No recipes match the current filters.</td></tr>';
+  if (focusedRecipe) rows.querySelector(`[data-recipe="${CSS.escape(focusedRecipe)}"]`)?.focus({ preventScroll: true });
 
   $('result-count').textContent = entries.length ? `${integer.format(start + 1)}–${integer.format(Math.min(start + PAGE_SIZE, entries.length))} of ${integer.format(entries.length)} recipes` : '0 recipes';
   $('page').textContent = `${state.page} / ${pages}`;
@@ -186,21 +215,21 @@ function includesCooldown(reagents) {
 }
 
 function comparison(entry) {
-  const { buy, plan, planProfit } = entry;
-  const savings = buy.cost === null || plan.cost === null ? null : buy.cost - plan.cost;
-  const planRoi = planProfit === null || !plan.cost ? null : planProfit / plan.cost;
+  const { buy, craft, craftProfit } = entry;
+  const savings = buy.cost === null || craft.cost === null ? null : buy.cost - craft.cost;
+  const craftRoi = craftProfit === null || !craft.cost ? null : craftProfit / craft.cost;
   let note = '';
-  if (savings > 0) note = `Buy or craft saves ${money(savings)} per craft.`;
-  else if (plan.usedCrafting && buy.cost === null) note = 'Crafting fills a gap in the available purchase prices.';
-  else if (plan.cost !== null) note = 'Buying all materials is as cheap as any available crafting option.';
-  const cooldown = includesCooldown(plan.reagents) ? '<p class="comparison-note cooldown-note">The crafting estimate includes cooldowns.</p>' : '';
+  if (savings > 0) note = `Crafting saves ${money(savings)} per craft.`;
+  else if (savings < 0) note = `Buying saves ${money(-savings)} per craft.`;
+  else if (!craft.usedCrafting && craft.cost !== null) note = 'This recipe uses purchased materials in both estimates.';
+  const cooldown = includesCooldown(craft.reagents) ? '<p class="comparison-note cooldown-note">The crafting estimate includes cooldowns.</p>' : '';
   return `<div class="comparison"><table>
     <caption class="sr-only">Buy versus craft comparison per finished craft</caption>
-    <thead><tr><th scope="col">Per craft</th><th scope="col">Buy all</th><th scope="col">Buy or craft</th></tr></thead>
+    <thead><tr><th scope="col">Per craft</th><th scope="col">Buy</th><th scope="col">Craft</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Materials</th><td>${money(buy.cost)}</td><td>${money(plan.cost)}</td></tr>
-      <tr><th scope="row">Net profit</th><td class="${priceColor(buy.profit)}">${money(buy.profit, true)}</td><td class="${priceColor(planProfit)}">${money(planProfit, true)}</td></tr>
-      <tr><th scope="row">Return on cost</th><td>${buy.roi === null ? '—' : percent.format(buy.roi)}</td><td>${planRoi === null ? '—' : percent.format(planRoi)}</td></tr>
+      <tr><th scope="row">Materials</th><td>${money(buy.cost)}</td><td>${money(craft.cost)}</td></tr>
+      <tr><th scope="row">Net profit</th><td class="${priceColor(buy.profit)}">${money(buy.profit, true)}</td><td class="${priceColor(craftProfit)}">${money(craftProfit, true)}</td></tr>
+      <tr><th scope="row">Return on cost</th><td>${buy.roi === null ? '—' : percent.format(buy.roi)}</td><td>${craftRoi === null ? '—' : percent.format(craftRoi)}</td></tr>
     </tbody>
   </table></div>${note ? `<p class="comparison-note">${note}</p>` : ''}${cooldown}`;
 }
@@ -211,14 +240,18 @@ function craftingTime(seconds) {
   return [hours ? `${integer.format(hours)}h` : '', minutes ? `${integer.format(minutes)}m` : ''].filter(Boolean).join(' ');
 }
 
-function craftStep(step) {
+function craftSteps(reagent, parent = '') {
+  return reagent.crafts.map(step => craftStep(step, `${parent}${reagent.id}.${step.recipeId}`)).join('');
+}
+
+function craftStep(step, key) {
   const requirements = [];
   if (step.batches > 1 && step.cooldownSeconds) requirements.push(`${integer.format(step.batches)} crafts`);
   if (step.skill != null) requirements.push(`Skill ${integer.format(step.skill)}`);
   if (step.station) requirements.push(step.station);
   if (step.cooldownSeconds) requirements.push(`${craftingTime(step.cooldownSeconds)} cooldown per craft`);
-  const inputs = step.reagents.map(reagent => `<li>${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)} · ${money(reagent.cost)}${reagent.crafts.map(craftStep).join('')}</li>`).join('');
-  return `<div class="craft-step"><details><summary>Make ${integer.format(step.quantity)} ${html(step.name)} · ${money(step.cost)}</summary>
+  const inputs = step.reagents.map(reagent => `<li>${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)} · ${money(reagent.cost)}${craftSteps(reagent, `${key}.`)}</li>`).join('');
+  return `<div class="craft-step"><details data-step="${html(key)}"><summary>Make ${integer.format(step.quantity)} ${html(step.name)} · ${money(step.cost)}</summary>
     ${inputs ? `<ul>${inputs}</ul>` : ''}</details>
     ${requirements.length ? `<p>${html(requirements.join(' · '))}</p>` : ''}</div>`;
 }
@@ -226,20 +259,21 @@ function craftStep(step) {
 function materialPlan(plan) {
   return plan.reagents.map(reagent => {
     const desc = [];
-    if (reagent.buyQuantity > 0) desc.push(reagent.crafts.length ? `Buy ${integer.format(reagent.buyQuantity)}` : (SOURCE_NAMES[reagent.source] ?? 'Buy'));
+    if (reagent.buyQuantity > 0 && reagent.source) desc.push(`Buy · ${SOURCE_NAMES[reagent.source]}`);
     if (reagent.craftQuantity > 0) desc.push(`Craft ${integer.format(reagent.craftQuantity)}`);
     if (reagent.surplus > 0) desc.push(`${integer.format(reagent.surplus)} left over`);
     const label = desc.join(' · ') || 'Price unavailable';
     return `<li class="material-row"><div>${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)}
-      <small>${html(label)}</small>${reagent.crafts.map(craftStep).join('')}</div><span>${money(reagent.cost)}</span></li>`;
+      <small>${html(label)}</small>${craftSteps(reagent)}</div><span>${money(reagent.cost)}</span></li>`;
   }).join('');
 }
 
 function renderDetails(id) {
   const entry = state.entries.find(candidate => String(candidate.recipe.id) === id);
   if (!entry) return false;
-  const { recipe, buy, plan } = entry;
+  const { recipe, buy, craft, opportunity } = entry;
   const { reason, revenue, fee, net, salePrice, saleSource, soldPerDay } = buy;
+  const loading = $('status').dataset.state === 'loading';
   const notes = [categoryOf(recipe), `Makes ${integer.format(recipe.quantity)}`];
   if (recipe.skill != null) notes.unshift(`Skill ${recipe.skillApproximate ? '≈' : ''}${integer.format(recipe.skill)}`);
   const warnings = [];
@@ -247,14 +281,20 @@ function renderDetails(id) {
   else if (recipe.availability === 'client') warnings.push('The game client lists this recipe. Its in-game acquisition is unconfirmed.');
   if (reason === 'bound') warnings.push('The crafted item is bound and cannot be sold on the auction house.');
   else if (reason === 'unknown-binding') warnings.push('The crafted item’s tradeability is unverified.');
-  else if (!state.market) warnings.push('Auction prices are unavailable for this view.');
-  else if (reason === 'missing-output') warnings.push('Forever AH has no sale price for this item under the current pricing settings.');
-  if (state.market && plan.missingReagents.length) warnings.push('The calculator couldn’t price every material, even with intermediate crafting.');
-  const materials = materialPlan(plan);
+  else if (!loading && !state.market) warnings.push('Auction prices are unavailable for this view.');
+  else if (!loading && reason === 'missing-output') warnings.push('Forever AH has no sale price for this item under the current pricing settings.');
+  if (loading && (reason === 'missing-output' || craft.missingReagents.length)) warnings.push('Some auction prices are still loading.');
+  else if (craft.blockedByCycle) warnings.push('An intermediate recipe depends on its own output, so its crafting cost is unavailable.');
+  else if (state.market && craft.missingReagents.length) warnings.push('Some items in the crafting plan could not be priced.');
+  const materials = materialPlan(craft);
   const saleBasis = saleSource ? ` <small class="muted">(${SOURCE_NAMES[saleSource]})</small>` : '';
-  const demand = soldPerDay === null ? '—' : decimal.format(soldPerDay);
+  const demand = dailyVolume(soldPerDay);
+  const score = formatOpportunity(opportunity);
 
-  $('recipe-detail').innerHTML = `
+  const detail = $('recipe-detail');
+  const expanded = new Set([...detail.querySelectorAll('details[open]')].map(step => step.dataset.step));
+  const focusedStep = document.activeElement?.closest('summary')?.parentElement.dataset.step;
+  detail.innerHTML = `
     <div class="detail-title">${mark(recipe)}<div><h2 id="recipe-title">${html(recipe.name)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
     ${warnings.map(warning => `<p class="detail-reason">${warning}</p>`).join('')}
     ${comparison(entry)}
@@ -264,40 +304,67 @@ function renderDetails(id) {
       ${detailLine(`Auction cut (${decimal.format(state.fee * 100)}%)`, money(fee))}
       ${detailLine('Net sale proceeds', money(net))}
     </dl>
-    <p class="detail-meta">Estimated sales/day ${demand}</p>
-    <h3 class="detail-heading">Material sourcing plan</h3>
+    <p class="detail-meta">Estimated sales/day ${demand}${score ? ` · Opportunity ${html(score)}` : ''}</p>
+    <h3 class="detail-heading">Craft materials</h3>
     ${materials ? `<ul class="material-list">${materials}</ul>` : '<p class="muted">No item reagents listed in the game data.</p>'}
     ${recipe.station ? `<p class="detail-meta">Crafting station · ${html(recipe.station)}</p>` : ''}
     <p class="detail-foot">Craft estimates assume you know the recipe and can use its station and cooldown. Available stacks can affect purchase costs. Estimated sales/day can include cancelled listings.</p>`;
+  for (const step of detail.querySelectorAll('details[data-step]')) {
+    step.open = expanded.has(step.dataset.step);
+    if (step.dataset.step === focusedStep) step.querySelector('summary').focus({ preventScroll: true });
+  }
   return true;
 }
 
+function marketDate(market) {
+  const time = Date.parse(market.updatedAt);
+  return Number.isFinite(time) ? timestamp.format(time) : '';
+}
+
 async function loadMarket(force = false) {
+  let completed = 0;
+  let total = 0;
   $('refresh').disabled = true;
   $('refresh').setAttribute('aria-busy', 'true');
-  setStatus('Loading auction prices…', 'loading');
+  setStatus(state.market ? 'Updating auction prices…' : 'Loading auction prices…', 'loading');
 
   try {
-    const market = await getMarket(state.catalog.recipes, { force });
+    const market = await getMarket(state.catalog.recipes, {
+      profession,
+      force,
+      onUpdate(snapshot, progress) {
+        ({ completed, total } = progress);
+        if (completed === total) return;
+        state.market = snapshot;
+        if (completed === 0) {
+          const date = marketDate(snapshot);
+          setStatus(`Showing saved prices${date ? ` from ${date}` : ''} · Updating…`, 'loading');
+        } else {
+          setStatus(`Updating auction prices · ${completed} of ${total} batches`, 'loading');
+        }
+        rebuildEntries();
+      },
+    });
     state.market = market;
-    const snapshot = new Date(market.updatedAt ?? NaN);
-    const date = Number.isFinite(snapshot.valueOf()) ? timestamp.format(snapshot) : null;
-    const aged = date && Date.now() - snapshot.valueOf() > 3 * 60 * 60_000;
+    const date = marketDate(market);
+    const aged = Date.now() - Date.parse(market.updatedAt) > 3 * 60 * 60_000;
     if (market.stale || aged) setStatus(`Older market snapshot${date ? ` · ${date}` : ''}`, 'stale');
     else setStatus(date ? `Market snapshot · ${date}` : 'Market prices loaded', 'ready');
+    rebuildEntries();
   } catch (error) {
-    const cached = state.market ? ' Showing the previous snapshot.' : ' The recipe catalog is still available.';
-    setStatus(`Couldn’t load auction prices.${cached}`, 'error');
+    if (completed > 0) setStatus(`Price update interrupted · ${completed} of ${total} batches updated`, 'error');
+    else if (state.market) setStatus('Couldn’t refresh auction prices. Showing saved prices.', 'error');
+    else setStatus('Couldn’t load auction prices. The recipe catalog is still available.', 'error');
+    if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
     console.warn(error);
   } finally {
     $('refresh').disabled = false;
     $('refresh').removeAttribute('aria-busy');
-    rebuildEntries();
   }
 }
 
 async function loadCatalog() {
-  const response = await fetch('./tailoring.json');
+  const response = await fetch(`./${profession}.json`);
   if (!response.ok) throw new Error(`Catalog returned HTTP ${response.status}.`);
   state.catalog = await response.json();
   const categories = [...new Set(state.catalog.recipes.map(categoryOf))].sort(byName.compare);
@@ -313,6 +380,63 @@ async function loadCatalog() {
 }
 
 function resetPage() { state.page = 1; renderRows(); }
+
+const rangeForm = $('range-filters');
+const rangeToggle = $('toggle-ranges');
+const skillInputs = [$('min-skill'), $('max-skill')];
+const costInputs = [$('min-cost'), $('max-cost')];
+const profitInput = $('min-profit');
+const volumeInput = $('min-volume');
+const rangeInputs = [...skillInputs, ...costInputs, profitInput, volumeInput];
+
+function readBounds(inputs, multiplier, invalidMessage, reversedMessage) {
+  const values = inputs.map(input => {
+    if (input.value === '') return null;
+    return multiplier === null ? input.valueAsNumber : Math.round(input.valueAsNumber * multiplier);
+  });
+  const validNumber = multiplier === null ? Number.isFinite : Number.isSafeInteger;
+  const invalid = inputs.filter((input, index) => !input.validity.valid || (values[index] !== null && !validNumber(values[index])));
+  if (invalid.length) return { error: invalidMessage, invalid };
+  const [min, max = null] = values;
+  if (min !== null && max !== null && min > max) return { error: reversedMessage, invalid: inputs };
+  return { min, max };
+}
+
+function updateRangeFilters() {
+  const estimateMethod = $('estimate-method').value;
+  const skill = readBounds(skillInputs, 1, 'Enter skill as a non-negative whole number.', 'Minimum skill must be at most maximum skill.');
+  const cost = readBounds(costInputs, 10_000, 'Enter a gold amount with up to four decimal places.', 'Minimum cost must be at most maximum cost.');
+  const profit = readBounds([profitInput], 10_000, 'Enter minimum profit in gold with up to four decimal places.');
+  const volume = readBounds([volumeInput], null, 'Enter minimum sales per day as a non-negative number.');
+  const failure = [skill, cost, profit, volume].find(bounds => bounds.error);
+  $('clear-ranges').disabled = estimateMethod === 'either' && !rangeInputs.some(input => input.value !== '' || input.validity.badInput);
+  for (const input of rangeInputs) input.removeAttribute('aria-invalid');
+  $('range-error').textContent = failure?.error ?? '';
+  if (failure) {
+    for (const input of failure.invalid) input.setAttribute('aria-invalid', 'true');
+    return;
+  }
+
+  state.ranges = {
+    minSkill: skill.min, maxSkill: skill.max,
+    minCost: cost.min, maxCost: cost.max,
+    minProfit: profit.min, minVolume: volume.min,
+    estimateMethod,
+  };
+  const active = [skill, cost, profit, volume].filter(({ min, max }) => min !== null || max !== null).length;
+  $('range-count').hidden = active === 0;
+  $('range-count').textContent = active ? `(${active})` : '';
+  rangeToggle.toggleAttribute('data-filtered', active > 0);
+  resetPage();
+}
+
+rangeToggle.addEventListener('click', () => {
+  rangeForm.hidden = !rangeForm.hidden;
+  rangeToggle.setAttribute('aria-expanded', String(!rangeForm.hidden));
+});
+rangeForm.addEventListener('input', updateRangeFilters);
+rangeForm.addEventListener('submit', event => event.preventDefault());
+$('clear-ranges').addEventListener('click', () => { rangeForm.reset(); updateRangeFilters(); });
 
 $('search').addEventListener('input', event => { state.query = event.target.value.trim().toLowerCase(); resetPage(); });
 $('category').addEventListener('change', event => { state.category = event.target.value; resetPage(); });
@@ -374,11 +498,26 @@ document.addEventListener('keydown', event => {
   $('search').focus();
 });
 
+$('opportunity-formula').textContent = `Score = best positive net profit in gold × estimated sales/day ÷ (estimated sales/day + ${OPPORTUNITY_HALF_WEIGHT_VOLUME}).`;
+$('opportunity-weight').textContent = `At ${OPPORTUNITY_HALF_WEIGHT_VOLUME} estimated sales per day, profit gets half weight. The label shows which sourcing method gives that profit.`;
+
+const professionName = PROFESSIONS.get(profession);
+document.title = `${professionName} · The Craft Ledger`;
+document.querySelector('meta[name="description"]').content = `Browse WoW: Forever ${professionName} recipes and estimate auction house profit from Forever AH prices.`;
+$('profession-title').textContent = professionName;
+$('profession-title').closest('.profession').dataset.profession = profession;
+$('skill-legend').textContent = `${professionName} skill`;
+$('recipe-caption').textContent = `${professionName} opportunity scores, estimated sales per day, material costs, and net profit`;
+for (const link of document.querySelectorAll('.site-nav [data-profession]')) {
+  if (link.dataset.profession === profession) link.setAttribute('aria-current', 'page');
+  else link.removeAttribute('aria-current');
+}
+
 try {
   await loadCatalog();
   await loadMarket();
 } catch (error) {
-  $('rows').innerHTML = '<tr><td class="table-empty" colspan="6">Couldn’t load the recipe catalog. Reload the page to retry.</td></tr>';
+  $('rows').innerHTML = '<tr><td class="table-empty" colspan="7">Couldn’t load the recipe catalog. Reload the page to retry.</td></tr>';
   $('result-count').textContent = 'Catalog unavailable';
   setStatus('Couldn’t load the recipe catalog.', 'error');
   console.warn(error);

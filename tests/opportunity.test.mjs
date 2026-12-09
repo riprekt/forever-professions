@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { getOpportunity, OPPORTUNITY_HALF_WEIGHT_VOLUME } from '../dist/opportunity.mjs';
+
+test('opportunity selects the more profitable available sourcing method', () => {
+  const volume = OPPORTUNITY_HALF_WEIGHT_VOLUME;
+  assert.deepEqual(getOpportunity(40_000, 20_000, volume), { score: 2, method: 'buy' });
+  assert.deepEqual(getOpportunity(20_000, 40_000, volume), { score: 2, method: 'craft' });
+  assert.deepEqual(getOpportunity(null, 40_000, volume), { score: 2, method: 'craft' });
+  assert.deepEqual(getOpportunity(40_000, NaN, volume), { score: 2, method: 'buy' });
+  assert.deepEqual(getOpportunity(40_000, 40_000, volume), { score: 2, method: 'either' });
+});
+
+test('opportunity preserves unavailable inputs and distinguishes known zero scores', () => {
+  for (const volume of [null, undefined, NaN, Infinity, -1, '10']) {
+    assert.deepEqual(getOpportunity(40_000, 20_000, volume), { score: null, method: null });
+  }
+  assert.deepEqual(getOpportunity(null, Infinity, 10), { score: null, method: null });
+  assert.deepEqual(getOpportunity(null, undefined, 0), { score: null, method: null });
+  assert.deepEqual(getOpportunity(40_000, 20_000, 0), { score: 0, method: null });
+  assert.deepEqual(getOpportunity(0, -20_000, 10), { score: 0, method: null });
+  assert.deepEqual(getOpportunity(-1, null, 10), { score: 0, method: null });
+});
+
+test('a frequently sold craft can outrank a higher margin with fewer sales', () => {
+  const infrequent = getOpportunity(40_000, 20_000, 2);
+  const frequent = getOpportunity(15_000, 10_000, 10);
+
+  assert.equal(frequent.score, 0.75);
+  assert.ok(frequent.score > infrequent.score);
+});
