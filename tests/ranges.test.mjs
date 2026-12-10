@@ -54,6 +54,22 @@ test('one estimate must satisfy both the cost range and the profit minimum', () 
   assert.equal(matchesRanges(recipe, { minCost: 10_000, minProfit: 12_500, estimateMethod: 'craft' }), false);
 });
 
+test('Cheapest participates in cost and profit filters as a single method', () => {
+  const recipe = {
+    ...entry(125, 10_000, 20_000, { buyProfit: 12_500, craftProfit: 2_500 }),
+    cheapest: { cost: 8_000 },
+    cheapestProfit: 14_500,
+  };
+  const bounds = { maxCost: 8_000, minProfit: 14_500 };
+
+  assert.equal(matchesRanges(recipe, bounds), true);
+  assert.equal(matchesRanges(recipe, { ...bounds, estimateMethod: 'cheapest' }), true);
+  assert.equal(matchesRanges(recipe, { ...bounds, estimateMethod: 'buy' }), false);
+  assert.equal(matchesRanges(recipe, { ...bounds, estimateMethod: 'craft' }), false);
+  assert.equal(matchesRanges(recipe, { minCost: 9_000, minProfit: 14_500 }), false);
+  assert.equal(matchesRanges({ ...recipe, cheapestProfit: null }, { minProfit: 0, estimateMethod: 'cheapest' }), false);
+});
+
 test('profit and fractional daily volume minima are inclusive, including zero and losses', () => {
   const recipe = entry(125, 10_000, 9_990, { buyProfit: -10, craftProfit: 0, soldPerDay: 0.125 });
 

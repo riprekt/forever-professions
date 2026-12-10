@@ -6,7 +6,7 @@ function inRange(value, min, max) {
   return Number.isFinite(value) && (!hasMin || value >= min) && (!hasMax || value <= max);
 }
 
-export function matchesRanges({ recipe, buy, craft, craftProfit }, {
+export function matchesRanges({ recipe, buy, craft, craftProfit, cheapest, cheapestProfit }, {
   minSkill, maxSkill, minCost, maxCost, minProfit, minVolume, estimateMethod = 'either',
 } = {}) {
   if (!inRange(recipe?.skill, minSkill, maxSkill)) return false;
@@ -15,8 +15,10 @@ export function matchesRanges({ recipe, buy, craft, craftProfit }, {
 
   const buyMatches = inRange(buy?.cost, minCost, maxCost) && inRange(buy?.profit, minProfit);
   const craftMatches = inRange(craft?.cost, minCost, maxCost) && inRange(craftProfit, minProfit);
+  const cheapestMatches = inRange(cheapest?.cost, minCost, maxCost) && inRange(cheapestProfit, minProfit);
 
   if (estimateMethod === 'buy') return buyMatches;
   if (estimateMethod === 'craft') return craftMatches;
-  return buyMatches || craftMatches;
+  if (estimateMethod === 'cheapest') return cheapestMatches;
+  return buyMatches || craftMatches || cheapestMatches;
 }

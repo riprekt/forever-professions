@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { getEconomics } from '../dist/market.mjs';
 import { createMaterialPlanner } from '../dist/materials.mjs';
 
 function marketPrices(prices) {
@@ -144,4 +145,75 @@ test('Craft buys materials whose only catalog recipe is client-only or legacy', 
     ['market', 1],
     ['market', 1],
   ]);
+});
+
+test('Cheapest can turn a loss into a profit by crafting Runecloth bolts and buying Mooncloth', () => {
+  const { recipes } = JSON.parse(readFileSync(new URL('../dist/tailoring.json', import.meta.url), 'utf8'));
+  const bag = recipes.find(({ id }) => id === 18445);
+  const prices = marketPrices([
+    [bag.itemId, 7_500], [14048, 400], [14047, 70],
+    [14342, 200], [14256, 300],
+    [249431, 20], [249430, 30], [249409, 40],
+  ]);
+  const buy = getEconomics(bag, prices);
+  const craft = createMaterialPlanner(recipes, prices)(bag);
+  const cheapest = createMaterialPlanner(recipes, prices, { strategy: 'cheapest' })(bag);
+  const byId = new Map(cheapest.reagents.map(line => [line.id, line]));
+
+  assert.equal(buy.profit, -95);
+  assert.equal(buy.net - craft.cost, -295);
+  assert.equal(buy.net - cheapest.cost, 105);
+  assert.equal(byId.get(14048).craftQuantity, 4);
+  assert.equal(byId.get(14048).buyQuantity, 0);
+  assert.equal(byId.get(14342).craftQuantity, 0);
+  assert.equal(byId.get(14342).buyQuantity, 1);
+});
+
+test('Cheapest can buy the remainder of an intermediate after crafting a whole batch', () => {
+  const output = recipe(1, 1, [material(2, 5)]);
+  const intermediate = recipe(2, 3, [material(3, 1)]);
+  const plan = createMaterialPlanner([output, intermediate], marketPrices([[2, 30], [3, 70]]), {
+    strategy: 'cheapest',
+  })(output);
+  const [line] = plan.reagents;
+
+  assert.equal(plan.cost, 130);
+  assert.equal(line.source, 'mixed');
+  assert.equal(line.buySource, 'market');
+  assert.equal(line.buyUnitCost, 30);
+  assert.equal(line.buyQuantity, 2);
+  assert.equal(line.craftQuantity, 3);
+  assert.equal(line.surplus, 0);
+  assert.equal(line.crafts[0].batches, 1);
+});
+
+test('Cheapest buys an uncraftable nested reagent and prefers buying on a tie', () => {
+  const output = recipe(1, 1, [material(2, 1), material(5, 1)]);
+  const intermediate = recipe(2, 1, [material(3, 1)]);
+  const unpriced = recipe(3, 1, [material(4, 1)]);
+  const tied = recipe(5, 1, [material(3, 1)]);
+  const plan = createMaterialPlanner([output, intermediate, unpriced, tied], marketPrices([[3, 20], [5, 20]]), {
+    strategy: 'cheapest',
+  })(output);
+  const [crafted, bought] = plan.reagents;
+
+  assert.equal(plan.cost, 40);
+  assert.equal(crafted.craftQuantity, 1);
+  assert.equal(crafted.crafts[0].reagents[0].buyQuantity, 1);
+  assert.equal(bought.buyQuantity, 1);
+  assert.deepEqual(bought.crafts, []);
+});
+
+test('Cheapest can buy through a cycle only when a purchase quote resolves it', () => {
+  const output = recipe(1, 1, [material(2, 1)]);
+  const recipes = [output, recipe(2, 1, [material(3, 1)]), recipe(3, 1, [material(2, 1)])];
+  const available = createMaterialPlanner(recipes, marketPrices([[2, 20]]), { strategy: 'cheapest' })(output);
+  const unavailable = createMaterialPlanner(recipes, new Map(), { strategy: 'cheapest' })(output);
+
+  assert.equal(available.cost, 20);
+  assert.equal(available.blockedByCycle, false);
+  assert.equal(available.reagents[0].buyQuantity, 1);
+  assert.equal(unavailable.cost, null);
+  assert.equal(unavailable.blockedByCycle, true);
+  assert.equal(unavailable.missingReagents[0].id, 2);
 });

@@ -141,9 +141,10 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
 .recipe-table .skill-column { width: 9%; color: var(--muted); font-variant-numeric: tabular-nums; }
 .recipe-table .sale-column { width: 13%; text-align: right; }
 .recipe-table .volume-column { width: 11%; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-.recipe-table .strategy-column { width: 18%; text-align: right; border-left: 1px solid var(--line); }
+.recipe-table .strategy-column { width: 15%; text-align: right; border-left: 1px solid var(--line); }
 .recipe-table .open-column { width: 38px; color: var(--quiet); }
 .strategy-title { color: var(--text); font-size: .9rem; }
+.cheapest-title { color: var(--gold); }
 .recipe-sorts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .85rem; }
 .opportunity-sort-short { display: none; }
 .strategy-sorts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 .65rem; font-size: .78rem; }
@@ -282,7 +283,7 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
 .detail-list > div:last-child { border-bottom-color: #705b56; font-weight: 700; }
 .detail-heading { margin-top: 1.65rem; margin-bottom: .35rem; font: 400 1.45rem var(--serif); }
 .comparison { margin-top: 1.45rem; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.comparison th:first-child { width: 33%; }
+.comparison th:first-child { width: 28%; }
 .comparison th, .comparison td { padding: .55rem .65rem; }
 .comparison th:nth-child(n+2), .comparison td:nth-child(n+2) { width: auto; text-align: right; }
 .comparison th[scope='row'] { border-top: 1px solid var(--line); color: var(--muted); }
@@ -292,7 +293,9 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
 .material-info, .craft-input { display: flex; min-width: 0; }
 .material-info { align-items: flex-start; gap: .6rem; }
 .material-info > .item-icon { --item-icon-size: 27px; }
-.material-row small { display: block; color: var(--quiet); }
+.material-row small, .craft-input small { display: block; color: var(--quiet); }
+.craft-breakdown { margin-top: .9rem; }
+.craft-breakdown > summary { color: var(--gold); cursor: pointer; }
 .craft-input { align-items: center; gap: .45rem; }
 .craft-input .item-icon { --item-icon-size: 20px; border-radius: 4px; }
 .craft-step { margin: .4rem 0 .45rem; padding-left: .65rem; border-left: 1px solid #6f5445; font-size: .85rem; }
@@ -356,15 +359,15 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
   .range-method, .range-error { flex-basis: 100%; }
   .recipe-table { table-layout: fixed; }
   .recipe-table .open-column { display: none; }
-  .recipe-table .volume-column { width: 18%; padding-inline: .25rem; font-size: .79rem; overflow-wrap: anywhere; }
+  .recipe-table .volume-column { width: 15%; padding-inline: .25rem; font-size: .79rem; overflow-wrap: anywhere; }
   .recipe-table .volume-column button { white-space: normal; }
-  .recipe-table .strategy-column { width: 26.5%; padding-inline: .35rem; overflow-wrap: anywhere; }
+  .recipe-table .strategy-column { width: 19%; padding-inline: .25rem; overflow-wrap: anywhere; }
   .recipe-sorts { font-size: .72rem; }
   .recipe-sorts i { margin-left: .1rem; }
   .opportunity-sort-long { display: none; }
   .opportunity-sort-short { display: inline; }
   .item-opportunity { font-size: .73rem; }
-  .strategy-title { font-size: .75rem; white-space: normal; }
+  .strategy-title { font-size: .72rem; white-space: normal; }
   .strategy-sorts { gap: 0 .4rem; }
   .strategy-sorts i { margin-left: .1rem; }
   .strategy-profit { font-size: .84rem; }
@@ -374,6 +377,9 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
   .recipe-button { flex-direction: column; align-items: flex-start; gap: .3rem; }
   .recipe-button .item-icon { --item-icon-size: 24px; }
   .table-foot { padding-inline: .65rem; }
+  .comparison table { table-layout: fixed; }
+  .comparison th, .comparison td { padding-inline: .4rem; overflow-wrap: anywhere; }
+  .comparison th, .comparison .price { white-space: normal; }
 }
 @media (max-width: 360px) {
   .shell { width: calc(100% - 24px); }
@@ -382,8 +388,6 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
   .site-nav a { padding-inline: .3rem; }
   .source-link { display: none; }
   .summary > div { padding-inline: .65rem; }
-  .comparison th, .comparison td { padding-inline: .4rem; }
-  .comparison th[scope='row'] { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }

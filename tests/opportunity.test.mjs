@@ -11,6 +11,18 @@ test('opportunity selects the more profitable available sourcing method', () => 
   assert.deepEqual(getOpportunity(40_000, 40_000, volume), { score: 2, method: 'either' });
 });
 
+test('opportunity uses Cheapest when it improves on Buy and Craft', () => {
+  const volume = OPPORTUNITY_HALF_WEIGHT_VOLUME;
+  assert.deepEqual(getOpportunity(20_000, 30_000, volume, 40_000), { score: 2, method: 'cheapest' });
+  assert.deepEqual(getOpportunity(null, null, volume, 40_000), { score: 2, method: 'cheapest' });
+  assert.deepEqual(getOpportunity(40_000, 20_000, volume, 40_000), { score: 2, method: 'buy' });
+  assert.deepEqual(getOpportunity(20_000, 40_000, volume, 40_000), { score: 2, method: 'craft' });
+  assert.deepEqual(getOpportunity(40_000, 40_000, volume, 40_000), { score: 2, method: 'either' });
+  assert.deepEqual(getOpportunity(null, null, 0, 40_000), { score: 0, method: null });
+  assert.deepEqual(getOpportunity(null, null, volume, -1), { score: 0, method: null });
+  assert.deepEqual(getOpportunity(null, null, volume, Infinity), { score: null, method: null });
+});
+
 test('opportunity preserves unavailable inputs and distinguishes known zero scores', () => {
   for (const volume of [null, undefined, NaN, Infinity, -1, '10']) {
     assert.deepEqual(getOpportunity(40_000, 20_000, volume), { score: null, method: null });

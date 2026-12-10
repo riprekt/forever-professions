@@ -73,7 +73,7 @@
           <kbd aria-hidden="true">/</kbd>
         </div>
         <label class="filter-field"><span class="sr-only">Recipe category</span><select id="category"><option value="">All categories</option></select></label>
-        <label class="filter-field"><span class="sr-only">Profitability</span><select id="profit-filter"><option value="">All profitability</option><option value="opportunity">Positive opportunity</option><option value="profitable">Profitable (either method)</option><option value="priced">Any profit estimate</option><option value="unpriced">Profit unavailable</option></select></label>
+        <label class="filter-field"><span class="sr-only">Profitability</span><select id="profit-filter"><option value="">All profitability</option><option value="opportunity">Positive opportunity</option><option value="profitable">Profitable</option><option value="priced">Any profit estimate</option><option value="unpriced">Profit unavailable</option></select></label>
         <button class="settings-button range-toggle" id="toggle-ranges" type="button" aria-controls="range-filters" aria-expanded="false">Advanced filters<span id="range-count" hidden></span></button>
       </div>
       <form class="range-filters" id="range-filters" aria-label="Advanced recipe filters" hidden novalidate>
@@ -95,7 +95,7 @@
           </fieldset>
         </div>
         <div class="range-actions">
-          <label class="range-field range-method" for="estimate-method">Cost &amp; profit method<select id="estimate-method"><option value="either">Either method</option><option value="buy">Buy</option><option value="craft">Craft</option></select></label>
+          <label class="range-field range-method" for="estimate-method">Cost &amp; profit method<select id="estimate-method"><option value="either">Any method</option><option value="buy">Buy</option><option value="craft">Craft</option><option value="cheapest">Cheapest</option></select></label>
           <p id="range-error" class="range-error" role="status"></p>
           <button class="quiet-button" id="clear-ranges" type="button" disabled>Clear advanced filters</button>
         </div>
@@ -127,9 +127,13 @@
               <span class="strategy-title">Craft</span>
               <div class="strategy-sorts"><button data-sort="craftProfit" type="button" aria-label="Craft net profit">Profit <i></i></button><button data-sort="craftCost" type="button" aria-label="Craft material cost">Cost <i></i></button></div>
             </th>
+            <th scope="col" class="strategy-column">
+              <span class="strategy-title cheapest-title">Cheapest</span>
+              <div class="strategy-sorts"><button data-sort="cheapestProfit" type="button" aria-label="Cheapest net profit">Profit <i></i></button><button data-sort="cheapestCost" type="button" aria-label="Cheapest material cost">Cost <i></i></button></div>
+            </th>
             <th scope="col" class="open-column"><span class="sr-only">Open recipe</span></th>
           </tr></thead>
-          <tbody id="rows"><tr><td class="table-empty" colspan="7">Loading recipes…</td></tr></tbody>
+          <tbody id="rows"><tr><td class="table-empty" colspan="8">Loading recipes…</td></tr></tbody>
         </table>
         <div class="table-foot">
           <p id="result-count" aria-live="polite">Loading recipes…</p>

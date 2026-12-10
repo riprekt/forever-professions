@@ -35,7 +35,7 @@ function recipeOption(recipe, batches, materials) {
   };
 }
 
-export function createMaterialPlanner(recipes, quotes, { basis = 'market' } = {}) {
+export function createMaterialPlanner(recipes, quotes, { basis = 'market', strategy = 'craft' } = {}) {
   const craftable = new Map();
   const purchasableQuotes = new Map(quotes);
   const directReagents = new WeakMap();
@@ -60,7 +60,7 @@ export function createMaterialPlanner(recipes, quotes, { basis = 'market' } = {}
     return directReagents.get(recipe);
   }
 
-  function getCraftPlan(id, quantity, path, candidates) {
+  function getCraftPlan(id, quantity, path, candidates, buyUnitCost) {
     if (path.has(id)) return null;
     const nextPath = new Set(path);
     nextPath.add(id);
@@ -69,7 +69,7 @@ export function createMaterialPlanner(recipes, quotes, { basis = 'market' } = {}
     for (const candidate of candidates) {
       const withCandidate = new Map(plans);
       const maxBatches = Math.ceil(quantity / candidate.quantity);
-      const minBatches = candidates.length === 1 ? maxBatches : 1;
+      const minBatches = candidates.length === 1 && buyUnitCost === null ? maxBatches : 1;
 
       for (let batches = minBatches; batches <= maxBatches; batches++) {
         const materials = planMaterials(candidate, batches, nextPath);
@@ -91,13 +91,25 @@ export function createMaterialPlanner(recipes, quotes, { basis = 'market' } = {}
       plans = withCandidate;
     }
 
-    return plans.get(quantity) ?? null;
+    let best = plans.get(quantity) ?? null;
+    if (buyUnitCost !== null) {
+      // Fill each shortfall at the purchase price, including the zero-craft plan.
+      for (const plan of plans.values()) {
+        if (plan.cost === null || plan.produced >= quantity) continue;
+        const buyQuantity = quantity - plan.produced;
+        const combined = { ...plan, buyQuantity, cost: plan.cost + buyUnitCost * buyQuantity };
+        if (betterPlan(combined, best)) best = combined;
+      }
+    }
+    return best;
   }
 
   function planReagent(reagent, quantity, path) {
     const { id, name, unitCost: buyUnitCost, source: buySource } = reagent;
     const candidates = craftable.get(id);
-    if (!candidates) {
+    const optionalBuy = strategy === 'cheapest' ? buyUnitCost : null;
+    const plan = candidates ? getCraftPlan(id, quantity, path, candidates, optionalBuy) : null;
+    if (!candidates || (optionalBuy !== null && !plan?.batches)) {
       return {
         id,
         name,
@@ -114,20 +126,20 @@ export function createMaterialPlanner(recipes, quotes, { basis = 'market' } = {}
       };
     }
 
-    const plan = getCraftPlan(id, quantity, path, candidates);
     const cost = plan?.cost ?? null;
+    const buyQuantity = plan?.buyQuantity ?? 0;
     return {
       id,
       name,
       quantity,
       cost,
-      source: 'craft',
+      source: buyQuantity ? 'mixed' : 'craft',
       unitCost: cost === null ? null : cost / quantity,
-      buyQuantity: 0,
-      buyUnitCost: null,
-      buySource: null,
-      craftQuantity: quantity,
-      surplus: plan ? plan.produced - quantity : 0,
+      buyQuantity,
+      buyUnitCost: buyQuantity ? buyUnitCost : null,
+      buySource: buyQuantity ? buySource : null,
+      craftQuantity: quantity - buyQuantity,
+      surplus: plan ? Math.max(0, plan.produced - quantity) : 0,
       crafts: plan?.crafts ?? [],
       blockedByCycle: plan === null,
     };
