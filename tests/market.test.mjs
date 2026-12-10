@@ -117,8 +117,8 @@ async function seedSnapshot(getMarket, replies) {
 }
 
 test('market pricing averages the last five UTC days of valid history for outputs and materials', async t => {
-  const { replies, historyReplies } = mockEnvironment(t);
-  const { getMarket, getEconomics } = await openMarket();
+  const { replies, historyReplies, fetchHistory } = mockEnvironment(t);
+  const { getMarket, getEconomics, getMarketHistory } = await openMarket();
   const recipe = { itemId: 1, quantity: 1, reagents: [{ id: 2, quantity: 2 }, { id: 3, quantity: 1 }] };
   const unlisted = { itemId: 4, quantity: 1, reagents: [] };
   replies.push(marketBatch([1, 2, 3, 4], newerTimestamp, [[1, 31, 900, 7], [2, 4, 800], [3, 7, 700]]));
@@ -131,7 +131,12 @@ test('market pricing averages the last five UTC days of valid history for output
     4: [1_000, null, null, 23, 19, 4_500],
   }));
 
-  const { quotes } = await getMarket([{ recipes: [recipe, unlisted] }]);
+  const [history, { quotes }] = await Promise.all([
+    getMarketHistory(),
+    getMarket([{ recipes: [recipe, unlisted] }]),
+  ]);
+  assert.equal(fetchHistory.mock.callCount(), 1);
+  assert.deepEqual(history.items[1], [100, null, 107, 125]);
   const market = getEconomics(recipe, quotes);
   assert.equal(market.salePrice, 111);
   assert.equal(market.saleSource, 'market');

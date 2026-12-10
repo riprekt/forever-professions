@@ -99,12 +99,17 @@ function hasItemOutput(recipe) {
   return Number.isSafeInteger(recipe.itemId) && recipe.itemId > 0;
 }
 
+export function getAuctionRestriction(recipe) {
+  if (!hasItemOutput(recipe)) return 'non-item';
+  if (isBound(recipe)) return 'bound';
+  if (recipe.bindingKnown === false) return 'unknown-binding';
+  return null;
+}
+
 function itemIds({ recipes, extraItemIds = [] }) {
   const ids = new Set(extraItemIds);
   for (const recipe of recipes) {
-    if (hasItemOutput(recipe) && recipe.bindingKnown !== false && !isBound(recipe)) {
-      ids.add(recipe.itemId);
-    }
+    if (getAuctionRestriction(recipe) === null) ids.add(recipe.itemId);
     for (const reagent of recipe.reagents) {
       if (Number.isSafeInteger(reagent.id) && reagent.id > 0) ids.add(reagent.id);
     }
@@ -129,9 +134,16 @@ function normalizeQuote({ current, stats }) {
   };
 }
 
-function recentDays(days) {
+export function getMarketDays() {
   const today = Math.floor(Date.now() / (1_000 * DAY_SECONDS)) * DAY_SECONDS;
   const firstDay = today - (MARKET_DAYS - 1) * DAY_SECONDS;
+  return Array.from({ length: MARKET_DAYS }, (_, index) => firstDay + index * DAY_SECONDS);
+}
+
+function recentDays(days) {
+  const window = getMarketDays();
+  const firstDay = window[0];
+  const today = window.at(-1);
   return days.flatMap((day, index) => Number.isSafeInteger(day) && day >= firstDay && day <= today ? [index] : []);
 }
 
@@ -163,6 +175,11 @@ function refreshMarketHistory(saved) {
     return history;
   })().finally(() => { historyRequest = null; });
   return historyRequest;
+}
+
+export async function getMarketHistory() {
+  const saved = readCache(HISTORY_KEY);
+  return isFresh(saved, HISTORY_TTL) ? saved.value : refreshMarketHistory(saved);
 }
 
 function marketValues(history, ids) {
@@ -223,7 +240,7 @@ export async function getMarket(catalogs, { force = false, onUpdate, saveSnapsho
   const savedHistory = readCache(HISTORY_KEY);
   let values = marketValues(savedHistory?.value, ids);
   const historyReady = ids.length && !isFresh(savedHistory, HISTORY_TTL)
-    ? refreshMarketHistory(savedHistory).then(history => { values = marketValues(history, ids); })
+    ? getMarketHistory().then(history => { values = marketValues(history, ids); })
     : null;
 
   if (!force && fresh) {
@@ -291,10 +308,8 @@ export function getEconomics(recipe, quotes, { fee = 0.05, basis = 'market' } = 
 
   const missingReagents = reagents.filter(reagent => reagent.cost === null);
   const cost = missingReagents.length ? null : reagents.reduce((sum, reagent) => sum + reagent.cost, 0);
-  const bound = isBound(recipe);
-  const unknownBinding = recipe.bindingKnown === false;
-  const nonItem = !hasItemOutput(recipe);
-  const output = nonItem || bound || unknownBinding ? null : quotes?.get(recipe.itemId);
+  const restriction = getAuctionRestriction(recipe);
+  const output = restriction === null ? quotes?.get(recipe.itemId) : null;
   const { unitCost: salePrice, source: saleSource } = auctionQuote(output, basis);
   const revenue = salePrice === null ? null : Math.round(salePrice * recipe.quantity);
   const feeBasisPoints = Math.round(fee * 10_000);
@@ -303,12 +318,11 @@ export function getEconomics(recipe, quotes, { fee = 0.05, basis = 'market' } = 
   const profit = net === null || cost === null ? null : net - cost;
   const roi = profit === null || cost === 0 ? null : profit / cost;
 
-  let reason = null;
-  if (nonItem) reason = 'non-item';
-  else if (bound) reason = 'bound';
-  else if (unknownBinding) reason = 'unknown-binding';
-  else if (salePrice === null) reason = 'missing-output';
-  else if (cost === null) reason = 'missing-reagents';
+  let reason = restriction;
+  if (reason === null) {
+    if (salePrice === null) reason = 'missing-output';
+    else if (cost === null) reason = 'missing-reagents';
+  }
 
   return {
     cost,

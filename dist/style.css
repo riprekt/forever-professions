@@ -289,6 +289,72 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
 .comparison th[scope='row'] { border-top: 1px solid var(--line); color: var(--muted); }
 .comparison-note { margin-top: .55rem; color: var(--muted); font-size: .875rem; }
 .cooldown-note { color: var(--gold); }
+.margin-chart {
+  --margin-sale: var(--gold);
+  --margin-reagents: #a4c9d1;
+  margin-top: 1.45rem;
+  padding: .9rem clamp(.65rem, 3vw, 1rem);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #19161e;
+}
+.margin-header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: .55rem .8rem; }
+.margin-header > div { flex: 1 1 11rem; }
+.margin-header h3 { font: 400 1.42rem/1.15 var(--serif); }
+.margin-header p, .margin-header label, .margin-break-even p, .margin-summary { color: var(--muted); font-size: .78rem; }
+.margin-header p { margin-top: .25rem; }
+.margin-header label { display: grid; gap: .2rem; }
+.margin-header select { min-height: 32px; border-radius: 5px; padding: .2rem .4rem; font-size: .82rem; }
+.margin-plot-grid {
+  display: grid;
+  grid-template: 8.5rem auto / max-content minmax(0, 1fr);
+  gap: .55rem .5rem;
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+.margin-axis-y { display: flex; flex-direction: column; justify-content: space-between; margin-block: -.5em; line-height: 1; text-align: right; }
+.margin-plot { position: relative; }
+.margin-gridlines, .margin-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.margin-gridlines { border-bottom: 1px solid var(--line); background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 25%); }
+.margin-plot svg { overflow: visible; }
+.margin-plot path { fill: none; stroke: currentColor; stroke-width: 1.8px; stroke-linecap: round; stroke-linejoin: round; }
+.margin-plot path.margin-reagentCost { stroke-dasharray: 4 3; }
+.margin-saleValue { color: var(--margin-sale); }
+.margin-reagentCost { color: var(--margin-reagents); }
+.margin-point, .margin-legend li::before { width: .43rem; height: .43rem; background: currentColor; border-radius: 50%; }
+.margin-point { position: absolute; transform: translate(-50%, -50%); }
+.margin-point.margin-reagentCost { border-radius: 0; transform: translate(-50%, -50%) rotate(45deg); }
+.margin-axis-x { grid-column: 2; display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; }
+.margin-axis-x span:last-child { color: var(--text); font-weight: 700; }
+.margin-legend { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin: .55rem 0 0; padding: 0; list-style: none; font-size: .78rem; }
+.margin-legend li { display: inline-flex; align-items: center; gap: .38rem; }
+.margin-legend li::before { content: ''; }
+.margin-legend .margin-reagentCost::before { border-radius: 0; transform: rotate(45deg); }
+.margin-empty { padding-block: 1rem .2rem; color: var(--muted); font-size: .85rem; }
+.margin-break-even {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .65rem;
+  margin-top: .9rem;
+  padding-block: .65rem;
+  border-block: 1px solid var(--line);
+  font-size: .87rem;
+}
+.margin-break-even-price { color: var(--gold); font-size: 1.05rem; font-weight: 700; }
+.margin-break-even-note { flex-basis: 100%; }
+.margin-summary { margin-top: .65rem; }
+.margin-summary strong { color: var(--text); }
+.margin-values { margin-top: .35rem; }
+.margin-values summary { width: fit-content; color: var(--gold); cursor: pointer; }
+.margin-values summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.margin-values table { table-layout: fixed; margin-top: .45rem; }
+.margin-values th, .margin-values td { padding: .32rem .25rem; text-align: right; font-size: .75rem; overflow-wrap: anywhere; }
+.margin-values th:first-child { text-align: left; }
+.margin-values .price { white-space: normal; }
 .material-list { list-style: none; padding: 0; margin: 0; }
 .material-info, .craft-input { display: flex; min-width: 0; }
 .material-info { align-items: flex-start; gap: .6rem; }

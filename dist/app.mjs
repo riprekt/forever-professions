@@ -1,7 +1,9 @@
 import itemIconFiles from './item-icons.mjs';
 import { buildLevelingPlans, chooseLevelingPlan, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingPlan } from './leveling.mjs';
 import { getLevelingRoutes, LEVELING_PATHS } from './leveling-routes.mjs';
-import { AUCTION_HOUSE_KEY, getEconomics, getMarket, MARKET_TTL } from './market.mjs';
+import { AUCTION_HOUSE_KEY, getEconomics, getMarket, getMarketHistory, MARKET_TTL } from './market.mjs';
+import { getMarginHistory } from './margins.mjs';
+import { renderMarginChart } from './margin-chart.mjs';
 import { createMaterialPlanner } from './materials.mjs';
 import { getOpportunity, OPPORTUNITY_HALF_WEIGHT_VOLUME } from './opportunity.mjs';
 import { matchesRanges } from './ranges.mjs';
@@ -52,6 +54,9 @@ const state = {
   levelingStep: null,
   market: null,
   marketLoading: false,
+  marketHistory: null,
+  historyLoading: false,
+  marginStrategy: 'cheapest',
   marketNeedsRetry: false,
   nextMarketCheckAt: 0,
   basis: preferences.basis === 'lowest' ? 'lowest' : 'market',
@@ -594,14 +599,14 @@ async function copyLevelingShopping() {
 
 function renderCraftDetails(container, contents) {
   const expanded = new Set([...container.querySelectorAll('details[open]')].map(step => step.dataset.step));
-  const focusedStep = container.contains(document.activeElement)
-    ? document.activeElement.closest('summary')?.parentElement.dataset.step
-    : null;
+  const focused = container.contains(document.activeElement) ? document.activeElement : null;
+  const focusedStep = focused?.closest('summary')?.parentElement.dataset.step;
   container.innerHTML = contents;
   for (const step of container.querySelectorAll('details[data-step]')) {
     step.open = expanded.has(step.dataset.step);
     if (step.dataset.step === focusedStep) step.querySelector('summary').focus({ preventScroll: true });
   }
+  if (focused?.id === 'margin-strategy') container.querySelector('#margin-strategy')?.focus({ preventScroll: true });
 }
 
 function craftStep(step, key) {
@@ -657,12 +662,16 @@ function renderDetails(id) {
   const saleBasis = saleSource ? ` <small class="muted">(${SOURCE_NAMES[saleSource]})</small>` : '';
   const demand = dailyVolume(soldPerDay);
   const score = formatOpportunity(opportunity);
+  const margin = getMarginHistory(recipe, state.catalog.recipes, state.marketHistory, {
+    fee: state.fee, strategy: state.marginStrategy,
+  });
 
   const detail = $('recipe-detail');
   renderCraftDetails(detail, `
     <div class="detail-title">${itemIcon(recipe.itemId)}<div><h2 id="recipe-title">${marketItemName(recipe.itemId, recipe.name)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
     ${warnings.map(warning => `<p class="detail-reason">${warning}</p>`).join('')}
     ${comparison(entry)}
+    ${renderMarginChart(margin, { fee: state.fee, strategy: state.marginStrategy, loading: state.historyLoading, money })}
     ${reason === 'non-item' ? '' : `<dl class="detail-list">
       ${detailLine(`Sale price per item${saleBasis}`, money(salePrice))}
       ${detailLine('Gross sale value', money(revenue))}
@@ -686,6 +695,14 @@ function marketDate(market) {
   return Number.isFinite(time) ? timestamp.format(time) : '';
 }
 
+async function loadMarginHistory() {
+  if (state.historyLoading) return;
+  state.historyLoading = true;
+  state.marketHistory = await getMarketHistory();
+  state.historyLoading = false;
+  if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
+}
+
 async function loadMarket(force = false) {
   if (state.marketLoading || (!force && Date.now() < state.nextMarketCheckAt)) return;
   state.marketLoading = true;
@@ -696,6 +713,7 @@ async function loadMarket(force = false) {
   $('refresh').disabled = true;
   $('refresh').setAttribute('aria-busy', 'true');
   setStatus(state.market ? 'Updating auction prices…' : 'Loading auction prices…', 'loading');
+  void loadMarginHistory();
 
   try {
     const order = [profession, ...[...PROFESSIONS.keys()].filter(id => id !== profession)];
@@ -872,6 +890,12 @@ function openRecipe(id) {
   state.activeRecipe = id;
   $('recipe-dialog').showModal();
 }
+
+$('recipe-detail').addEventListener('change', ({ target }) => {
+  if (target.id !== 'margin-strategy') return;
+  state.marginStrategy = target.value;
+  renderDetails(state.activeRecipe);
+});
 
 $('rows').addEventListener('click', event => {
   const row = event.target.closest('tr[data-id]');
