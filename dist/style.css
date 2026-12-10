@@ -213,16 +213,30 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
 .leveling-materials .leveling-sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem 1rem; }
 .leveling-scope { margin-top: .2rem; color: var(--gold); font-size: .82rem; }
 .leveling-shopping-actions { display: flex; flex-wrap: wrap; gap: .35rem; width: 100%; }
-.leveling-shopping-actions[hidden], .leveling-fees[hidden], .leveling-back { display: none; }
+.leveling-shopping-actions[hidden], .leveling-shopping-columns[hidden], .leveling-fees[hidden], .leveling-back { display: none; }
+#leveling-shopping-copy { align-items: center; gap: .35rem .7rem; }
+#leveling-copy-status:empty { display: none; }
+#leveling-copy-text { width: 100%; padding: .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
 .leveling-budget { display: flex; flex-wrap: wrap; gap: .3rem .85rem; text-align: right; }
 .leveling-budget dt { color: var(--muted); font-size: .8rem; }
 .leveling-budget dd { font-size: 1.15rem; font-weight: 700; }
 .leveling-budget-note { width: 100%; color: var(--muted); font-size: .8rem; }
 .leveling-budget-note:empty { display: none; }
 .leveling-shopping > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem .75rem; padding: .45rem 1rem; font-size: .86rem; }
+.leveling-shopping-columns, .leveling-materials:not([data-range]) .leveling-shopping > li:not(.leveling-empty) {
+  display: grid; grid-template-columns: minmax(0, 1fr) 3.8rem 2.5rem minmax(4.5rem, 19%); align-items: center; gap: .3rem .5rem;
+}
+.leveling-shopping-columns { padding: .45rem 1rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .76rem; }
+.leveling-shopping-columns span:not(:first-child) { text-align: right; }
 .leveling-item { display: flex; align-items: center; gap: .55rem; min-width: 0; overflow-wrap: anywhere; }
 .leveling-item .item-icon { --item-icon-size: 25px; }
+.leveling-have input { width: 100%; min-width: 0; min-height: 34px; padding: .2rem .35rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; }
+.leveling-have input::-webkit-inner-spin-button { appearance: none; }
+.leveling-have input[aria-invalid='true'] { border-color: var(--loss); }
+.leveling-need { text-align: right; font-variant-numeric: tabular-nums; }
+.leveling-mobile-column { display: none; }
 .leveling-item-price { text-align: right; }
+.leveling-materials:not([data-range]) .leveling-item-price .price { white-space: normal; }
 .leveling-item-price small { display: block; color: var(--quiet); font-size: .73rem; }
 .leveling-price-compare { display: grid; gap: .1rem; font-size: .8rem; }
 .leveling-craft-details { grid-column: 1 / -1; margin-left: 1.8rem; }
@@ -242,6 +256,12 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
   .leveling-range-form .range-error, #leveling-range-assumptions { grid-column: 1 / -1; }
   .leveling-route-choice { padding-inline: .5rem; }
   .leveling-step { grid-template-columns: 4.7rem minmax(0, 1fr); gap: .55rem; padding-inline: .65rem; }
+  .leveling-shopping-columns { display: none; }
+  .leveling-materials:not([data-range]) .leveling-shopping > li:not(.leveling-empty) { grid-template-columns: auto auto minmax(0, 1fr); padding-block: .6rem; }
+  .leveling-materials:not([data-range]) .leveling-item { grid-column: 1 / -1; }
+  .leveling-have, .leveling-need { display: flex; align-items: center; gap: .35rem; }
+  .leveling-have input { width: 3.5rem; }
+  .leveling-mobile-column { display: inline; color: var(--muted); font-size: .75rem; }
 }
 
 dialog { color: var(--text); background: var(--surface); border: 1px solid #544457; padding: 0; }

@@ -171,8 +171,14 @@ export function buildLevelingPlans(path, recipes, range) {
   return choices.map(choice => buildLevelingPlan(path, recipes, range, choice));
 }
 
-export function priceLevelingPlan({ materials: list, rankFees = 0, recipeFees = 0 }, quotes, basis) {
-  const materials = list.map(item => priceReagent(item, quotes, basis));
+export function priceLevelingPlan({ materials: list, rankFees = 0, recipeFees = 0 }, quotes, basis, inventory) {
+  const materials = list.map(item => {
+    const have = inventory?.[item.id];
+    const quantity = Number.isSafeInteger(have) && have > 0 ? Math.max(0, item.quantity - have) : item.quantity;
+    return quantity > 0
+      ? priceReagent({ ...item, quantity }, quotes, basis)
+      : { id: item.id, name: item.name, quantity, unitCost: null, cost: 0, source: null };
+  });
   const missing = materials.filter(item => item.cost === null).length;
   const materialCost = materials.reduce((total, item) => total + (item.cost ?? 0), 0);
   const knownCost = materialCost + rankFees + recipeFees;

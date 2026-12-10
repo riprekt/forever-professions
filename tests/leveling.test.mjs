@@ -59,6 +59,33 @@ test('Blacksmithing prices the four plans, materials, hammer and training', () =
   assert.equal(partial.knownCost, lowest.total - 100);
 });
 
+test('shopping list costs only the remaining needs and keeps training costs', () => {
+  const plan = {
+    materials: [
+      { id: 2589, name: 'Linen Cloth', quantity: 6 },
+      { id: 2592, name: 'Wool Cloth', quantity: 3 },
+    ],
+    rankFees: 500,
+    recipeFees: 50,
+  };
+  const quotes = new Map([[2589, { market: 100 }]]);
+
+  const remaining = priceLevelingPlan(plan, quotes, 'market', { 2589: 2, 2592: 5 });
+  assert.deepEqual(remaining.materials.map(({ quantity, cost, source }) => [quantity, cost, source]), [
+    [4, 400, 'market'],
+    [0, 0, null],
+  ]);
+  assert.equal(remaining.missing, 0);
+  assert.equal(remaining.knownCost, 950);
+  assert.equal(remaining.total, 950);
+
+  const baseline = priceLevelingPlan(plan, quotes, 'market');
+  assert.deepEqual(baseline.materials.map(({ quantity, cost }) => [quantity, cost]), [[6, 600], [3, null]]);
+  assert.equal(baseline.missing, 1);
+  assert.equal(baseline.knownCost, 1_150);
+  assert.equal(baseline.total, null);
+});
+
 test('Engineering routes reach 300, keep their tools, and use distinct schematics', () => {
   const [simple, budget, fastest] = getLevelingRoutes('engineering').map(path => route('engineering', path));
   for (const plan of [simple, budget, fastest]) {
