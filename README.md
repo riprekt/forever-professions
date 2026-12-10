@@ -4,7 +4,7 @@ Run `node serve.mjs` and open [the local ledger](http://127.0.0.1:4177/). The ap
 
 The GitHub Pages workflow publishes `dist` on every push to `main`. Set **Settings → Pages → Source** to **GitHub Actions** once. To redeploy manually, run **Deploy The Craft Ledger** from the **Actions** tab.
 
-To announce successful deployments in Discord, create a webhook in the destination text channel and copy its URL. Save the URL as the `DISCORD_DEPLOY_WEBHOOK_URL` repository secret. Each successful deployment posts links to the live site and its GitHub Actions run. [Discord webhook setup](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks) · [Repository Actions secrets](https://github.com/riprekt/forever-professions/settings/secrets/actions)
+To announce successful deployments in Discord, create a webhook in the destination text channel and copy its URL. Save the URL as the `DISCORD_DEPLOY_WEBHOOK_URL` repository secret. Each successful deployment posts an embed with up to five changes since the previous successful Pages deployment and links to the live site and its GitHub Actions run. [Discord webhook setup](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks) · [Repository Actions secrets](https://github.com/riprekt/forever-professions/settings/secrets/actions)
 
 Choose **Tailoring**, **Blacksmithing**, **Engineering**, or **Alchemy** in the top navigation. The catalogs come from the WoW: Forever game client. Use **Include legacy recipes** to see Season of Discovery entries still present in the client. The build identifier is shown below the ledger.
 
