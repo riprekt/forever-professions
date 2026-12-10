@@ -41,3 +41,45 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Announce deployment on Discord
+        if: steps.deployment.outcome == 'success'
+        continue-on-error: true
+        env:
+          DISCORD_DEPLOY_WEBHOOK_URL: ${{ secrets.DISCORD_DEPLOY_WEBHOOK_URL }}
+          DEPLOYMENT_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          node --input-type=module <<'NODE'
+          const webhookUrl = process.env.DISCORD_DEPLOY_WEBHOOK_URL;
+          if (!webhookUrl) {
+            console.log('Discord announcement skipped. Set DISCORD_DEPLOY_WEBHOOK_URL to enable it.');
+            process.exit(0);
+          }
+
+          const { DEPLOYMENT_URL, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SHA } = process.env;
+          const runUrl = `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`;
+          const payload = {
+            content: `**The Craft Ledger was deployed**\n[Open the site](<${DEPLOYMENT_URL}>) · [Deployment ${GITHUB_SHA.slice(0, 7)}](<${runUrl}>)`,
+            allowed_mentions: { parse: [] },
+          };
+
+          try {
+            const endpoint = new URL(webhookUrl);
+            endpoint.searchParams.set('wait', 'true');
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              redirect: 'error',
+              signal: AbortSignal.timeout(10_000),
+            });
+            if (response.ok) {
+              console.log('Discord confirmed the deployment announcement.');
+            } else {
+              console.error(`::warning::Discord rejected the deployment announcement (HTTP ${response.status}).`);
+              process.exitCode = 1;
+            }
+          } catch {
+            console.error('::warning::Discord delivery could not be confirmed. Check the webhook URL and channel.');
+            process.exitCode = 1;
+          }
+          NODE
