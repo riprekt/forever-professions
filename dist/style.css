@@ -22,6 +22,8 @@ button, select { cursor: pointer; }
 button:disabled, select:disabled { cursor: default; opacity: .48; }
 button { color: inherit; }
 a { color: inherit; }
+.market-item-link { text-decoration-color: var(--quiet); text-underline-offset: .15em; }
+.market-item-link:hover { color: var(--gold); }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 p, h1, h2, h3, dl, dd { margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

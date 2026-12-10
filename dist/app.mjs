@@ -27,7 +27,7 @@ const PROFESSIONS = new Map([
 const levelingPaths = new Map([...PROFESSIONS.keys()].map(id => [id, getLevelingRoutes(id)]));
 const catalogRequests = new Map();
 let profession;
-const SOURCE_NAMES = { vendor: 'Vendor', market: 'Market value', lowest: 'Lowest buyout' };
+const SOURCE_NAMES = { vendor: 'Vendor', market: '5-day market value', lowest: 'Lowest buyout' };
 const OPPORTUNITY_METHOD_NAMES = { buy: 'Buy', craft: 'Craft', either: 'Either' };
 const sortValue = {
   skill: entry => entry.recipe.skill,
@@ -259,8 +259,14 @@ function craftSteps(reagent, parent = '') {
   return reagent.crafts.map(step => craftStep(step, `${parent}${reagent.id}.${step.recipeId}`)).join('');
 }
 
+function marketItemName(id, name) {
+  const label = html(name || `Item ${id}`);
+  if (!Number.isSafeInteger(id) || id <= 0) return label;
+  return `<a class="market-item-link" href="https://umbralmarket.com/forever/item/${id}" target="_blank" rel="noopener">${label}</a>`;
+}
+
 function reagentLabel(reagent) {
-  return `${html(reagent.name || `Item ${reagent.id}`)} × ${integer.format(reagent.quantity)}`;
+  return `${marketItemName(reagent.id, reagent.name)} × ${integer.format(reagent.quantity)}`;
 }
 
 function levelingPreparations(preparations) {
@@ -577,7 +583,7 @@ function renderDetails(id) {
   else if (reason === 'bound') warnings.push('The crafted item is bound and cannot be sold on the auction house.');
   else if (reason === 'unknown-binding') warnings.push('The crafted item’s tradeability is unverified.');
   else if (!loading && !state.market) warnings.push('Auction prices are unavailable for this view.');
-  else if (!loading && reason === 'missing-output') warnings.push('Forever AH has no sale price for this item under the current pricing settings.');
+  else if (!loading && reason === 'missing-output') warnings.push('No sale price is available for this item under the current pricing settings.');
   if (loading && (reason === 'missing-output' || craft.missingReagents.length)) warnings.push('Some auction prices are still loading.');
   else if (craft.blockedByCycle) warnings.push('An intermediate recipe depends on its own output, so its crafting cost is unavailable.');
   else if (state.market && craft.missingReagents.length) warnings.push('Some items in the crafting plan could not be priced.');
@@ -588,7 +594,7 @@ function renderDetails(id) {
 
   const detail = $('recipe-detail');
   renderCraftDetails(detail, `
-    <div class="detail-title">${itemIcon(recipe.itemId)}<div><h2 id="recipe-title">${html(recipe.name)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
+    <div class="detail-title">${itemIcon(recipe.itemId)}<div><h2 id="recipe-title">${marketItemName(recipe.itemId, recipe.name)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
     ${warnings.map(warning => `<p class="detail-reason">${warning}</p>`).join('')}
     ${comparison(entry)}
     ${reason === 'non-item' ? '' : `<dl class="detail-list">
@@ -602,7 +608,7 @@ function renderDetails(id) {
     ${materials ? `<ul class="material-list">${materials}</ul>` : '<p class="muted">No item reagents listed in the game data.</p>'}
     ${recipe.station ? `<p class="detail-meta">Crafting station · ${html(recipe.station)}</p>` : ''}
     ${recipe.tools?.length ? `<p class="detail-meta">Required tools · ${html(recipe.tools.join(', '))}</p>` : ''}
-    <p class="detail-foot">Craft estimates assume you know the recipe and can use its station and cooldown. Available stacks can affect purchase costs. Estimated sales/day can include cancelled listings.</p>`);
+    <p class="detail-foot">Craft estimates assume you know the recipe and can use its station and cooldown. Available stacks can affect purchase costs. Estimated sales/day can include cancelled listings. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>.</p>`);
   return true;
 }
 
@@ -844,7 +850,7 @@ document.addEventListener('error', event => {
 function updateBasisHelp() {
   $('basis-help').textContent = $('basis').value === 'lowest'
     ? 'Uses current lowest buyouts per unit. Quantities available at that price can vary.'
-    : 'Uses Forever AH’s weighted historical estimate, with the current lowest buyout as a fallback.';
+    : 'Averages daily market prices from today and the previous four days (UTC), using days with data. Falls back to the current lowest buyout.';
 }
 
 function openSettings() {
@@ -923,7 +929,7 @@ async function selectProfession() {
   state.levelingRange = isLevelingRange(savedRange) ? savedRange : FULL_LEVELING_RANGE;
   const name = PROFESSIONS.get(profession);
   document.title = `${name} · The Craft Ledger`;
-  document.querySelector('meta[name="description"]').content = `Level WoW: Forever ${name} from 1 to 300 and estimate crafting costs and profits using Forever AH prices.`;
+  document.querySelector('meta[name="description"]').content = `Level WoW: Forever ${name} from 1 to 300 and estimate crafting costs and profits using five-day market prices.`;
   $('profession-title').textContent = name;
   $('profession-title').closest('.profession').dataset.profession = profession;
   $('skill-legend').textContent = `${name} skill`;

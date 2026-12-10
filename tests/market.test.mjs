@@ -52,10 +52,11 @@ function mockEnvironment(t) {
 
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-09T12:00:00Z') });
   const replies = [];
-  const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+  const historyReplies = [];
+  const fetch = t.mock.fn(async (request, options) => {
     const reply = replies.shift();
     assert.ok(reply, 'Unexpected market request');
-    const request = new URL(url);
+    assert.equal(request.origin, 'https://forever-ah.com');
     assert.equal(request.pathname, '/v1/houses/22/market');
     assert.equal(options.cache, 'no-cache');
     assert.deepEqual(request.searchParams.get('ids').split(',').map(Number), reply.ids);
@@ -63,16 +64,38 @@ function mockEnvironment(t) {
     if (reply.response instanceof Error) throw reply.response;
     return reply.response;
   });
+  const fetchHistory = t.mock.fn(async () => historyReplies.shift() ?? historySnapshot());
+  t.mock.method(globalThis, 'fetch', (url, options) => {
+    const request = new URL(url);
+    if (request.origin !== 'https://umbralmarket.com') return fetch(request, options);
+    assert.equal(request.pathname, '/api/forever/v1/history');
+    assert.equal(request.searchParams.get('region'), 'eu');
+    assert.equal(request.searchParams.get('house'), '114');
+    return fetchHistory();
+  });
 
-  return { replies, fetch };
+  return { replies, historyReplies, fetch, fetchHistory };
 }
 
 function marketBatch(ids, asOf, prices) {
-  const rows = prices.map(([id, amount]) => ({
+  const rows = prices.map(([id, amount, market, soldPerDay]) => ({
     item: { item_id: id },
     current: { min_unit: amount },
+    stats: { market_value: market, sold_per_day: soldPerDay },
   }));
   return { ids, response: Response.json({ as_of: asOf, total: rows.length, rows }) };
+}
+
+function historySnapshot(dates = ['2026-12-09'], prices = {}) {
+  const days = dates.map(date => Date.parse(`${date}T00:00:00Z`) / 1_000);
+  const items = Object.fromEntries(Object.entries(prices).map(([id, values]) => [
+    id,
+    values.map(value => value === null ? null : [50, 150, 25, value]),
+  ]));
+  return Response.json({
+    region: 'eu', house: 114, faction: 'horde', res: '1d', ts: Date.now() / 1_000,
+    days, fields: ['minp', 'med', 'qty', 'mkt'], items,
+  });
 }
 
 function progressLog() {
@@ -93,8 +116,86 @@ async function seedSnapshot(getMarket, replies) {
   await getMarket(catalogs);
 }
 
+test('market pricing averages the last five UTC days of valid history for outputs and materials', async t => {
+  const { replies, historyReplies } = mockEnvironment(t);
+  const { getMarket, getEconomics } = await openMarket();
+  const recipe = { itemId: 1, quantity: 1, reagents: [{ id: 2, quantity: 2 }, { id: 3, quantity: 1 }] };
+  const unlisted = { itemId: 4, quantity: 1, reagents: [] };
+  replies.push(marketBatch([1, 2, 3, 4], newerTimestamp, [[1, 31, 900, 7], [2, 4, 800], [3, 7, 700]]));
+  historyReplies.push(historySnapshot([
+    '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-08', '2026-12-09', '2026-12-10',
+  ], {
+    1: [1_000, 100, null, 107, 125, 4_500],
+    2: [1_000, 5, 0, '500', 11, 4_500],
+    3: [1_000, -11, 0, null, null, 4_500],
+    4: [1_000, null, null, 23, 19, 4_500],
+  }));
+
+  const { quotes } = await getMarket([{ recipes: [recipe, unlisted] }]);
+  const market = getEconomics(recipe, quotes);
+  assert.equal(market.salePrice, 111);
+  assert.equal(market.saleSource, 'market');
+  assert.equal(market.soldPerDay, 7);
+  assert.equal(market.cost, 23);
+  assert.deepEqual(market.reagents.map(({ unitCost, source }) => [unitCost, source]), [[8, 'market'], [7, 'lowest']]);
+  assert.equal(getEconomics(recipe, quotes, { basis: 'lowest' }).salePrice, 31);
+  assert.equal(getEconomics(recipe, quotes, { basis: 'lowest' }).cost, 15);
+  assert.equal(getEconomics(unlisted, quotes).salePrice, 21);
+  assert.equal(getEconomics(unlisted, quotes, { basis: 'lowest' }).salePrice, null);
+});
+
+test('saved history rolls over at UTC midnight and is refreshed at most once per hour', async t => {
+  const { replies, historyReplies, fetch, fetchHistory } = mockEnvironment(t);
+  t.mock.timers.setTime(Date.parse('2026-12-09T23:56:00Z'));
+  const smallCatalog = [{ recipes: [], extraItemIds: [1] }];
+  const { getMarket } = await openMarket();
+  replies.push(marketBatch([1], newerTimestamp, [[1, 31]]));
+  historyReplies.push(historySnapshot(['2026-12-05', '2026-12-09'], { 1: [20, 100] }));
+  const initial = await getMarket(smallCatalog);
+  assert.equal(initial.quotes.get(1).market, 60);
+
+  t.mock.timers.setTime(Date.parse('2026-12-10T00:01:00Z'));
+  const { getMarket: readSavedMarket } = await openMarket();
+  const saved = await readSavedMarket(smallCatalog);
+  assert.equal(saved.cached, true);
+  assert.equal(saved.quotes.get(1).market, 100);
+  assert.equal(fetch.mock.callCount(), 1);
+
+  replies.push(marketBatch([1], newerTimestamp, [[1, 45]]));
+  const forced = await readSavedMarket(smallCatalog, { force: true });
+  assert.equal(forced.quotes.get(1).lowest, 45);
+  assert.equal(forced.quotes.get(1).market, 100);
+  assert.equal(fetchHistory.mock.callCount(), 1);
+
+  t.mock.timers.tick(60 * 60_000);
+  replies.push(marketBatch([1], newerTimestamp, [[1, 51]]));
+  historyReplies.push(historySnapshot(['2026-12-09', '2026-12-10'], { 1: [100, 140] }));
+  const refreshed = await readSavedMarket(smallCatalog);
+  assert.equal(refreshed.quotes.get(1).market, 120);
+  assert.equal(fetchHistory.mock.callCount(), 2);
+});
+
+test('an unavailable history feed leaves lowest buyouts usable and does not retry on a forced market refresh', async t => {
+  const { replies, historyReplies, fetchHistory } = mockEnvironment(t);
+  const { getMarket, getEconomics } = await openMarket();
+  const recipe = { itemId: 1, quantity: 1, reagents: [] };
+  const smallCatalog = [{ recipes: [recipe] }];
+  historyReplies.push(new Response(null, { status: 503 }));
+  replies.push(marketBatch([1], newerTimestamp, [[1, 31, 900, 7]]));
+  const first = getEconomics(recipe, (await getMarket(smallCatalog)).quotes);
+  assert.equal(first.saleSource, 'lowest');
+  assert.equal(first.salePrice, 31);
+  assert.equal(first.soldPerDay, 7);
+
+  replies.push(marketBatch([1], newerTimestamp, [[1, 45, 800, 9]]));
+  const forced = getEconomics(recipe, (await getMarket(smallCatalog, { force: true })).quotes);
+  assert.equal(forced.saleSource, 'lowest');
+  assert.equal(forced.salePrice, 45);
+  assert.equal(fetchHistory.mock.callCount(), 1);
+});
+
 test('a fresh cached snapshot skips network requests and progressive updates', async t => {
-  const { replies, fetch } = mockEnvironment(t);
+  const { replies, fetch, fetchHistory } = mockEnvironment(t);
   const firstModule = await openMarket();
   await seedSnapshot(firstModule.getMarket, replies);
 
@@ -102,6 +203,7 @@ test('a fresh cached snapshot skips network requests and progressive updates', a
   const { updates, onUpdate } = progressLog();
   const result = await getMarket(catalogs, { onUpdate });
   assert.equal(fetch.mock.callCount(), 2);
+  assert.equal(fetchHistory.mock.callCount(), 1);
   assert.equal(updates.length, 0);
   assert.equal(result.cached, true);
   assert.equal(result.stale, false);
@@ -139,7 +241,7 @@ test('old profession caches supply saved prices during the first shared refresh'
   const savedAt = Date.now();
   localStorage.setItem('forever-professions:v1:market:22', JSON.stringify({
     savedAt,
-    value: { ids: '1,2', updatedAt: originalTimestamp, entries: [[1, { lowest: 11 }], [2, { lowest: 12 }]] },
+    value: { ids: '1,2', updatedAt: originalTimestamp, entries: [[1, { lowest: 11 }], [2, { lowest: 12, market: 102 }]] },
   }));
   localStorage.setItem('forever-professions:v1:market:22:blacksmithing', JSON.stringify({
     savedAt: savedAt + 1_000,
@@ -153,7 +255,8 @@ test('old profession caches supply saved prices during the first shared refresh'
   assert.equal(updates[0].completed, 0);
   assert.equal(updates[0].snapshot.stale, true);
   assert.equal(updates[0].snapshot.updatedAt, originalTimestamp);
-  assert.deepEqual([...updates[0].snapshot.quotes], [[2, { lowest: 12 }], [3, { lowest: 23 }]]);
+  assert.deepEqual([...updates[0].snapshot.quotes].map(([id, quote]) => [id, quote.lowest]), [[2, 12], [3, 23]]);
+  assert.equal(updates[0].snapshot.quotes.get(2).market ?? null, null);
 });
 
 test('a forced refresh publishes cache, replaces each batch, and drops omitted quotes', async t => {

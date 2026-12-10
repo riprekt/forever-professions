@@ -1,18 +1,24 @@
 const API_ORIGIN = 'https://forever-ah.com';
+const HISTORY_URL = 'https://umbralmarket.com/api/forever/v1/history?region=eu&house=114';
 const CACHE_PREFIX = 'forever-professions:v1:';
 const REQUEST_INTERVAL = 1_050;
 export const MARKET_TTL = 15 * 60_000;
+const HISTORY_TTL = 60 * 60_000;
 const FALLBACK_TTL = 24 * 60 * 60_000;
+const DAY_SECONDS = 86_400;
+const MARKET_DAYS = 5;
 const MAX_IDS = 100;
 const MAX_RETRY_WAIT = 5_000;
 // EU Normal Horde, Blizzard auction house ID 114.
 export const AUCTION_HOUSE_KEY = '22';
 const MARKET_KEY = `market:${AUCTION_HOUSE_KEY}:shared`;
+const HISTORY_KEY = `history:${AUCTION_HOUSE_KEY}`;
 const LEGACY_MARKET_KEYS = [`market:${AUCTION_HOUSE_KEY}`, `market:${AUCTION_HOUSE_KEY}:blacksmithing`];
 
 const memoryCache = new Map();
 let requestQueue = Promise.resolve();
 let nextRequestAt = 0;
+let historyRequest;
 
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
@@ -118,14 +124,71 @@ function normalizeQuote({ current, stats }) {
   return {
     lowest: price(current?.min_unit),
     median: price(current?.median_unit),
-    market: price(stats?.market_value),
     units: count(current?.quantity),
     soldPerDay: count(stats?.sold_per_day),
   };
 }
 
-function marketResult(snapshot, cached, stale) {
-  return { quotes: new Map(snapshot.entries), updatedAt: snapshot.updatedAt, cached, stale };
+function recentDays(days) {
+  const today = Math.floor(Date.now() / (1_000 * DAY_SECONDS)) * DAY_SECONDS;
+  const firstDay = today - (MARKET_DAYS - 1) * DAY_SECONDS;
+  return days.flatMap((day, index) => Number.isSafeInteger(day) && day >= firstDay && day <= today ? [index] : []);
+}
+
+function normalizeHistory({ days, fields, items }) {
+  const column = Array.isArray(fields) ? fields.indexOf('mkt') : -1;
+  if (!Array.isArray(days) || column < 0 || !items || typeof items !== 'object' || Array.isArray(items)) {
+    throw new Error('Umbral Market returned an incomplete price history.');
+  }
+  const indices = recentDays(days);
+  return {
+    days: indices.map(index => days[index]),
+    items: Object.fromEntries(Object.entries(items).map(([id, series]) => [
+      id, indices.map(index => price(series?.[index]?.[column])),
+    ])),
+  };
+}
+
+function refreshMarketHistory(saved) {
+  historyRequest ??= (async () => {
+    let history = saved?.value ?? null;
+    try {
+      const response = await fetch(HISTORY_URL, { signal: AbortSignal.timeout(12_000) });
+      if (!response.ok) throw new Error(`Umbral Market returned HTTP ${response.status}.`);
+      history = normalizeHistory(await response.json());
+    } catch {
+      // Reuse any daily prices still in the window if the history feed is temporarily unavailable.
+    }
+    writeCache(HISTORY_KEY, history);
+    return history;
+  })().finally(() => { historyRequest = null; });
+  return historyRequest;
+}
+
+function marketValues(history, ids) {
+  const values = new Map();
+  if (!history) return values;
+  const indices = recentDays(history.days);
+  for (const id of ids) {
+    const daily = history.items[id];
+    if (!daily) continue;
+    const prices = indices.map(index => daily[index]).filter(value => value !== null);
+    if (prices.length) values.set(id, Math.round(prices.reduce((sum, value) => sum + value, 0) / prices.length));
+  }
+  return values;
+}
+
+function marketResult(snapshot, cached, stale, values) {
+  const quotes = new Map(snapshot.entries);
+  for (const [id, quote] of quotes) {
+    // Older browser caches contain Forever AH's longer-window estimate.
+    if (Object.hasOwn(quote, 'market')) {
+      const { market, ...current } = quote;
+      quotes.set(id, current);
+    }
+  }
+  for (const [id, market] of values) quotes.set(id, { ...quotes.get(id), market });
+  return { quotes, updatedAt: snapshot.updatedAt, cached, stale };
 }
 
 function olderTimestamp(first, second) {
@@ -156,7 +219,17 @@ export async function getMarket(catalogs, { force = false, onUpdate, saveSnapsho
   const idList = [...ids].sort((a, b) => a - b).join(',');
   const stored = readCache(MARKET_KEY);
   const fresh = stored?.value?.ids === idList && isFresh(stored, MARKET_TTL);
-  if (!force && fresh) return marketResult(stored.value, true, false);
+
+  const savedHistory = readCache(HISTORY_KEY);
+  let values = marketValues(savedHistory?.value, ids);
+  const historyReady = ids.length && !isFresh(savedHistory, HISTORY_TTL)
+    ? refreshMarketHistory(savedHistory).then(history => { values = marketValues(history, ids); })
+    : null;
+
+  if (!force && fresh) {
+    await historyReady;
+    return marketResult(stored.value, true, false, values);
+  }
 
   const previous = savedQuotes(stored, ids);
   const quotes = new Map(previous.entries);
@@ -165,7 +238,7 @@ export async function getMarket(catalogs, { force = false, onUpdate, saveSnapsho
   let result = { quotes, updatedAt, cached: false, stale: false };
 
   if (previous.entries.length && total > 0) {
-    onUpdate?.(marketResult(previous, true, !fresh), { completed: 0, total });
+    onUpdate?.(marketResult(previous, true, !fresh, values), { completed: 0, total });
   }
 
   for (let batch = 0; batch < total; batch++) {
@@ -183,13 +256,12 @@ export async function getMarket(catalogs, { force = false, onUpdate, saveSnapsho
     updatedAt = olderTimestamp(updatedAt, data.as_of);
 
     const completed = batch + 1;
+    if (completed === total) await historyReady;
     const carriesPrevious = previous.entries.length > 0 && completed < total;
-    result = {
-      quotes: new Map(quotes),
+    result = marketResult({
+      entries: quotes,
       updatedAt: carriesPrevious ? olderTimestamp(updatedAt, previous.updatedAt) : updatedAt,
-      cached: false,
-      stale: carriesPrevious && !fresh,
-    };
+    }, false, carriesPrevious && !fresh, values);
     onUpdate?.(result, { completed, total });
   }
 
