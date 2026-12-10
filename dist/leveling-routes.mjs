@@ -18,6 +18,23 @@ const thoriumTube = {
 };
 const thoriumShells = auctionRecipe(16051, 'Schematic: Thorium Shells', 'schematic-thorium-shells');
 
+const natureProtection = {
+  source: 'Vendor · Alchemist Pestlezugg',
+  link: 'https://www.wowhead.com/forever/item=6057/recipe-nature-protection-potion',
+  items: [{ id: 6057, name: 'Recipe: Nature Protection Potion', quantity: 1, vendorBuy: 2_000, vendorOnly: true }],
+};
+const greaterDefense = {
+  source: "Vendor · Kor'geld or Soolie Berryfizz",
+  link: 'https://www.wowhead.com/forever/item=13478/recipe-elixir-of-superior-defense',
+  items: [{ id: 13478, name: 'Recipe: Elixir of Superior Defense', quantity: 1, vendorBuy: 13_000 }],
+};
+const ragePotion = {
+  source: 'Vendor · Hagrus, Ranik, or Xandar Goodbeard',
+  link: 'https://www.wowhead.com/forever/item=5640/recipe-rage-potion',
+  items: [{ id: 5640, name: 'Recipe: Rage Potion', quantity: 1, vendorBuy: 100 }],
+};
+const greaterArcaneProtection = auctionRecipe(13497, 'Recipe: Greater Arcane Protection Potion', 'recipe-greater-arcane-protection-potion');
+
 export const LEVELING_PATHS = {
   tailoring: {
     trainers: 'https://www.wow-professions.com/forever/tailoring-trainers',
@@ -99,6 +116,21 @@ export const LEVELING_PATHS = {
       { id: 19788, to: 260, yellow: 250, gray: 260, fee: 4_000, prep: true },
       { id: 19791, to: 285, yellow: 280, gray: 300, unlock: thoriumWidget },
       { id: 19795, to: 300, yellow: 295, gray: 315, unlock: thoriumTube },
+    ],
+  },
+  alchemy: {
+    trainers: 'https://www.wow-professions.com/forever/alchemy-trainers',
+    note: 'Keep the Fire Oil you make. Buy Stonescale Oil for the final elixirs and pick up the bind-on-pickup Nature Protection Potion recipe on your alchemist.',
+    steps: [
+      { id: 7183, to: 70, yellow: 55, gray: 95 },
+      { id: 2334, to: 90, yellow: 80, gray: 120, fee: 250 },
+      { id: 3171, to: 130, yellow: 120, gray: 160, fee: 500 },
+      { id: 7837, to: 150, yellow: 150, gray: 170, fee: 1_000, prep: true },
+      { id: 7845, to: 166, yellow: 165, gray: 205, fee: 3_000 },
+      { id: 3452, to: 195, yellow: 180, gray: 220, fee: 5_000 },
+      { id: 7259, to: 235, yellow: 210, gray: 250, unlock: natureProtection },
+      { id: 11465, to: 265, yellow: 250, gray: 290, fee: 12_000 },
+      { id: 17554, to: 300, yellow: 280, gray: 320, unlock: greaterDefense },
     ],
   },
 };
@@ -231,6 +263,57 @@ const alternatives = {
         19795: [
           { to: 285 },
           { id: 19800, to: 300, yellow: 305, gray: 325, unlock: thoriumShells },
+        ],
+      },
+    },
+  },
+  alchemy: {
+    budget: {
+      note: 'Save the Fire Oil and Stonescale Oil you make while leveling. The shopping list compares buying any extra oil with crafting it from fish and vials.',
+      changes: {
+        7183: [
+          { id: 1245246, to: 10, yellow: 10, gray: 15 },
+          { to: 55 },
+          { id: 2331, to: 70, yellow: 65, gray: 105, fee: 100 },
+        ],
+        3171: [
+          { to: 120 },
+          { id: 3173, to: 130, yellow: 145, gray: 185, fee: 1_500 },
+        ],
+        11465: [
+          { to: 250 },
+          { id: 17551, to: 257, yellow: 250, gray: 260, fee: 15_000, prep: true },
+          { id: 11467, to: 265, yellow: 255, gray: 295, fee: 12_000 },
+        ],
+      },
+    },
+    fastest: {
+      buyIntermediates: true,
+      note: 'Switch recipes earlier for more reliable skill-ups. Buy Stonescale Oil and pick up the Greater Arcane Protection Potion recipe before the final step.',
+      changes: {
+        7183: [{ to: 55 }],
+        2334: [
+          { to: 60 },
+          { id: 6617, to: 90, yellow: 90, gray: 130, unlock: ragePotion },
+        ],
+        3171: [
+          { to: 120 },
+          { id: 3173, to: 145, yellow: 145, gray: 185, fee: 1_500 },
+        ],
+        7837: [{ id: 3177, to: 160, yellow: 155, gray: 195, fee: 2_000 }],
+        7845: [{ id: 3452, to: 185, yellow: 180, gray: 220, fee: 5_000 }],
+        3452: [{ id: 11449, to: 205, yellow: 205, gray: 245, fee: 6_500 }],
+        7259: [
+          { to: 210 },
+          { id: 11448, to: 235, yellow: 220, gray: 260, fee: 9_000 },
+        ],
+        11465: [
+          { to: 250 },
+          { id: 11467, to: 265, yellow: 255, gray: 295, fee: 12_000 },
+        ],
+        17554: [
+          { to: 290 },
+          { id: 17577, to: 300, yellow: 305, gray: 345, unlock: greaterArcaneProtection },
         ],
       },
     },

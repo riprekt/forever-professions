@@ -1,0 +1,7068 @@
+{
+  "source": "Blizzard game client via Wago.Tools, Forever Forge and ForeverDB",
+  "sourceUrl": "https://foreverdb.net/profession/alchemy",
+  "build": "1.60.1.71346",
+  "snapshotDate": "2026-12-10",
+  "sources": [
+    {
+      "name": "Blizzard client skill lines and item bindings via Wago.Tools",
+      "url": "https://wago.tools/db2/SkillLineAbility?build=1.60.1.71346"
+    },
+    {
+      "name": "Blizzard client reagent quantities via Wago.Tools",
+      "url": "https://wago.tools/db2/SpellReagents?build=1.60.1.71346"
+    },
+    {
+      "name": "Blizzard Classic legacy item metadata via Wago.Tools",
+      "url": "https://wago.tools/db2/ItemSparse?build=1.15.9.71313"
+    },
+    {
+      "name": "Forever Forge client recipe, material and tool metadata",
+      "url": "https://wow-forever-forge.com/professions/alchemy"
+    },
+    {
+      "name": "ForeverDB client recipe catalog",
+      "url": "https://foreverdb.net/profession/alchemy"
+    },
+    {
+      "name": "Zockify recipe acquisition observations",
+      "url": "https://www.zockify.com/forever/professions/alchemy/recipes/"
+    },
+    {
+      "name": "Questing.wiki trainer and recipe sources",
+      "url": "https://questing.wiki/wow-forever/professions/alchemy/"
+    },
+    {
+      "name": "Wowhead tested Alchemy leveling route and trainer sources",
+      "url": "https://www.wowhead.com/forever/profession-leveling-guides/alchemy?guide=2"
+    },
+    {
+      "name": "WoW Professions Alchemy Laboratory and recipe sources",
+      "url": "https://www.wow-professions.com/forever/alchemy-laboratory"
+    },
+    {
+      "name": "WoWFAH recipe auction observations",
+      "url": "https://wowfah.com/item/recipe-draught-of-water-walking"
+    },
+    {
+      "name": "Hearthproof vendor price observations",
+      "url": "https://hearthproof.com/ledger/"
+    }
+  ],
+  "recipes": [
+    {
+      "id": 7183,
+      "itemId": 5997,
+      "name": "Elixir of Minor Defense",
+      "skill": 1,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 765,
+          "name": "Silverleaf",
+          "quantity": 1
+        },
+        {
+          "id": 2447,
+          "name": "Peacebloom",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_63",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Learned with Alchemy",
+      "availability": "observed"
+    },
+    {
+      "id": 1245250,
+      "itemId": 247755,
+      "name": "Elixir of Minor Force",
+      "skill": 1,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 765,
+          "name": "Silverleaf",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_77",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Learned with Alchemy",
+      "availability": "observed"
+    },
+    {
+      "id": 1245246,
+      "itemId": 247754,
+      "name": "Minor Arcane Elixir",
+      "skill": 1,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 2447,
+          "name": "Peacebloom",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_106",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Learned with Alchemy",
+      "availability": "observed"
+    },
+    {
+      "id": 1250793,
+      "itemId": 250344,
+      "name": "Elixir of Minor Spirit",
+      "skill": 15,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 2449,
+          "name": "Earthroot",
+          "quantity": 2
+        },
+        {
+          "id": 2447,
+          "name": "Peacebloom",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_113",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Minor Spirit · Drop: Teldrassil (Gnarlpine Gardener) · Drop: Durotar (Kul Tiras Sailor)",
+      "availability": "observed"
+    },
+    {
+      "id": 2329,
+      "itemId": 2454,
+      "name": "Elixir of Minor Strength",
+      "skill": 15,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 2449,
+          "name": "Earthroot",
+          "quantity": 1
+        },
+        {
+          "id": 765,
+          "name": "Silverleaf",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_56",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 3170,
+      "itemId": 3382,
+      "name": "Minor Troll's Blood Elixir",
+      "skill": 15,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 2447,
+          "name": "Peacebloom",
+          "quantity": 1
+        },
+        {
+          "id": 2449,
+          "name": "Earthroot",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_78",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1230564,
+      "itemId": 279956,
+      "name": "Mana Well",
+      "skill": 20,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Camping",
+      "reagents": [
+        {
+          "id": 2447,
+          "name": "Peacebloom",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "spell_arcane_manatap",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Quest: Camping 101: Alchemy",
+      "availability": "observed"
+    },
+    {
+      "id": 1250788,
+      "itemId": 250339,
+      "name": "Minor Mageblood Elixir",
+      "skill": 25,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "trade_alchemy_dpotion_a12",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Minor Mageblood Elixir · Drop: Dun Morogh (Young Wendigo) · Drop: Mulgore (Venture Co. Hireling)",
+      "availability": "observed"
+    },
+    {
+      "id": 2331,
+      "itemId": 2455,
+      "name": "Minor Mana Potion",
+      "skill": 25,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 1
+        },
+        {
+          "id": 2447,
+          "name": "Peacebloom",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_70",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1251741,
+      "itemId": 250944,
+      "name": "Minor Mender's Potion",
+      "skill": 30,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 2
+        },
+        {
+          "id": 2453,
+          "name": "Bruiseweed",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "trade_alchemy_dpotion_d13",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Minor Mender's Potion · Drop: Tirisfal Glades (Tirisfal Farmer) · Drop: Teldrassil (Gnarlpine Mystic)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251729,
+      "itemId": 250932,
+      "name": "Minor Spellblasting Potion",
+      "skill": 35,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 765,
+          "name": "Silverleaf",
+          "quantity": 1
+        },
+        {
+          "id": 2447,
+          "name": "Peacebloom",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "trade_alchemy_dpotion_d14",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Minor Spellblasting Potion · Drop: Elwynn Forest (Kobold Geomancer) · Drop: Durotar (Dustwind Harpy)",
+      "availability": "observed"
+    },
+    {
+      "id": 1249630,
+      "itemId": 249409,
+      "name": "Cerulean Dye",
+      "skill": 40,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Reagents",
+      "reagents": [
+        {
+          "id": 249399,
+          "name": "Frilled Lichen",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_inscription_inkcerulean01",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1251735,
+      "itemId": 250938,
+      "name": "Minor Frenzy Potion",
+      "skill": 40,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 2449,
+          "name": "Earthroot",
+          "quantity": 1
+        },
+        {
+          "id": 765,
+          "name": "Silverleaf",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "trade_alchemy_dpotion_d12",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Minor Frenzy Potion · Drop: Teldrassil, Mulgore",
+      "availability": "observed"
+    },
+    {
+      "id": 2332,
+      "itemId": 2456,
+      "name": "Minor Rejuvenation Potion",
+      "skill": 40,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 2
+        },
+        {
+          "id": 2447,
+          "name": "Peacebloom",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_02",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1249633,
+      "itemId": 249410,
+      "name": "Sulfuric Acid",
+      "skill": 40,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Reagents",
+      "reagents": [
+        {
+          "id": 249391,
+          "name": "Pyrite",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 2,
+      "icon": "trade_alchemy",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1250779,
+      "itemId": 250330,
+      "name": "Minor Cleric's Elixir",
+      "skill": 45,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 2
+        },
+        {
+          "id": 2453,
+          "name": "Bruiseweed",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "trade_alchemy_dpotion_a17",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Minor Cleric's Elixir · Drop: Elwynn Forest, Tirisfal Glades",
+      "availability": "observed"
+    },
+    {
+      "id": 3230,
+      "itemId": 2457,
+      "name": "Elixir of Minor Agility",
+      "skill": 50,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 2452,
+          "name": "Swiftthistle",
+          "quantity": 1
+        },
+        {
+          "id": 765,
+          "name": "Silverleaf",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_91",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Minor Agility · World drop",
+      "availability": "observed"
+    },
+    {
+      "id": 2334,
+      "itemId": 2458,
+      "name": "Elixir of Minor Fortitude",
+      "skill": 50,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 2449,
+          "name": "Earthroot",
+          "quantity": 2
+        },
+        {
+          "id": 2447,
+          "name": "Peacebloom",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_42",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 4508,
+      "itemId": 4596,
+      "name": "Minor Discolored Healing Potion",
+      "skill": 50,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        },
+        {
+          "id": 2447,
+          "name": "Peacebloom",
+          "quantity": 1
+        },
+        {
+          "id": 730,
+          "name": "Murloc Eye",
+          "quantity": 1
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_35",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Quest: Wild Hearts or My First Real Potion · Apothecary Renferrel or Odd Child",
+      "availability": "observed"
+    },
+    {
+      "id": 6617,
+      "itemId": 5631,
+      "name": "Rage Potion",
+      "skill": 60,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 5635,
+          "name": "Sharp Claw",
+          "quantity": 1
+        },
+        {
+          "id": 2450,
+          "name": "Briarthorn",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_24",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Rage Potion · 4 vendors Defias Profiteer, Hagrus, Ranik, Xandar Goodbeard",
+      "availability": "observed"
+    },
+    {
+      "id": 2335,
+      "itemId": 2459,
+      "name": "Swiftness Potion",
+      "skill": 60,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 2452,
+          "name": "Swiftthistle",
+          "quantity": 1
+        },
+        {
+          "id": 2450,
+          "name": "Briarthorn",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_95",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Swiftness Potion · Drop: Wetlands, Westfall, Redridge Mountains, Silverpine Forest, Hillsbrad Foothills, Wailing Caverns",
+      "availability": "observed"
+    },
+    {
+      "id": 1250794,
+      "itemId": 250345,
+      "name": "Elixir of Lesser Spirit",
+      "skill": 65,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3355,
+          "name": "Wild Steelbloom",
+          "quantity": 2
+        },
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_114",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Lesser Spirit · Vendor (45 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250789,
+      "itemId": 250340,
+      "name": "Lesser Mageblood Elixir",
+      "skill": 75,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 3
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_126",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Lesser Mageblood Elixir · Vendor (45 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 7836,
+      "itemId": 6370,
+      "name": "Blackmouth Oil",
+      "skill": 80,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Reagents",
+      "reagents": [
+        {
+          "id": 6358,
+          "name": "Oily Blackmouth",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_drink_12",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1251742,
+      "itemId": 250945,
+      "name": "Lesser Mender's Potion",
+      "skill": 80,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 2
+        },
+        {
+          "id": 3357,
+          "name": "Liferoot",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_misc_potionsete",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Lesser Mender's Potion · Drop: Darkshore (Stormscale Siren) · Drop: The Barrens (Theramore Preserver)",
+      "availability": "observed"
+    },
+    {
+      "id": 1244645,
+      "itemId": 247239,
+      "name": "Lesser Discolored Healing Potion",
+      "skill": 85,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        },
+        {
+          "id": 2450,
+          "name": "Briarthorn",
+          "quantity": 1
+        },
+        {
+          "id": 730,
+          "name": "Murloc Eye",
+          "quantity": 1
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_36",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Apothecary Renferrel or Odd Child after the Discolored Healing Potion quest",
+      "availability": "observed"
+    },
+    {
+      "id": 1251730,
+      "itemId": 250933,
+      "name": "Lesser Spellblasting Potion",
+      "skill": 85,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 1
+        },
+        {
+          "id": 765,
+          "name": "Silverleaf",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_misc_potionsetc",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Lesser Spellblasting Potion · Drop: Darkshore (Blackwood Totemic) · Drop: The Barrens (Witchwing Windcaller)",
+      "availability": "observed"
+    },
+    {
+      "id": 7179,
+      "itemId": 5996,
+      "name": "Draught of Water Breathing",
+      "skill": 90,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 3820,
+          "name": "Stranglekelp",
+          "quantity": 1
+        },
+        {
+          "id": 6370,
+          "name": "Blackmouth Oil",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_17",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 426607,
+      "itemId": 210708,
+      "name": "Elixir of Coalesced Regret",
+      "skill": 90,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 3820,
+          "name": "Stranglekelp",
+          "quantity": 5
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        },
+        {
+          "id": 3369,
+          "name": "Grave Moss",
+          "quantity": 5
+        },
+        {
+          "id": 11083,
+          "name": "Soul Dust",
+          "quantity": 1
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_19",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Coalesced Regret",
+      "availability": "legacy"
+    },
+    {
+      "id": 8240,
+      "itemId": 6662,
+      "name": "Elixir of Giant Growth",
+      "skill": 90,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 6522,
+          "name": "Deviate Fish",
+          "quantity": 1
+        },
+        {
+          "id": 2449,
+          "name": "Earthroot",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_10",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Giant Growth · World drop (level 11–26)",
+      "availability": "observed"
+    },
+    {
+      "id": 3171,
+      "itemId": 3383,
+      "name": "Elixir of Wisdom",
+      "skill": 90,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 1
+        },
+        {
+          "id": 2450,
+          "name": "Briarthorn",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_06",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1251736,
+      "itemId": 250939,
+      "name": "Lesser Frenzy Potion",
+      "skill": 90,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 2450,
+          "name": "Briarthorn",
+          "quantity": 1
+        },
+        {
+          "id": 2449,
+          "name": "Earthroot",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_misc_potionsetf",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Lesser Frenzy Potion · Drop: Silverpine Forest (Raging Rot Hide)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250801,
+      "itemId": 250353,
+      "name": "Elixir of Lesser Intellect",
+      "skill": 95,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 3
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_43",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Lesser Intellect · Vendor (45 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250780,
+      "itemId": 250331,
+      "name": "Lesser Cleric's Elixir",
+      "skill": 95,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 2
+        },
+        {
+          "id": 3357,
+          "name": "Liferoot",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_128",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Lesser Cleric's Elixir · Vendor (45 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 2365,
+      "itemId": 2460,
+      "name": "Draught of Tongues",
+      "skill": 100,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 2449,
+          "name": "Earthroot",
+          "quantity": 2
+        },
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_12",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": false,
+      "tradeable": false,
+      "source": "Acquisition unconfirmed",
+      "availability": "client"
+    },
+    {
+      "id": 7255,
+      "itemId": 6051,
+      "name": "Holy Protection Potion",
+      "skill": 100,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 2453,
+          "name": "Bruiseweed",
+          "quantity": 1
+        },
+        {
+          "id": 2452,
+          "name": "Swiftthistle",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_09",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Holy Protection Potion · Vendor (Hula'mahi, Kzixx, Xandar Goodbeard)",
+      "availability": "observed"
+    },
+    {
+      "id": 7841,
+      "itemId": 6372,
+      "name": "Swim Speed Potion",
+      "skill": 100,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 2452,
+          "name": "Swiftthistle",
+          "quantity": 1
+        },
+        {
+          "id": 6370,
+          "name": "Blackmouth Oil",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_13",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 3172,
+      "itemId": 3384,
+      "name": "Minor Magic Resistance Potion",
+      "skill": 110,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 3
+        },
+        {
+          "id": 3355,
+          "name": "Wild Steelbloom",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_08",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Minor Magic Resistance Potion · World drop (level 16–30)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250795,
+      "itemId": 250346,
+      "name": "Elixir of Spirit",
+      "skill": 115,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3358,
+          "name": "Khadgar's Whisker",
+          "quantity": 3
+        },
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_115",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Spirit · Drop: Stonetalon Mountains (Bloodfury Harpy)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250791,
+      "itemId": 250342,
+      "name": "Lesser Arcane Elixir",
+      "skill": 120,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 4
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_107",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Lesser Arcane Elixir · Vendor (45 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 3173,
+      "itemId": 3385,
+      "name": "Lesser Mana Potion",
+      "skill": 120,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "quantity": 1
+        },
+        {
+          "id": 3820,
+          "name": "Stranglekelp",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_71",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1249631,
+      "itemId": 249430,
+      "name": "Magenta Dye",
+      "skill": 120,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Reagents",
+      "reagents": [
+        {
+          "id": 249424,
+          "name": "Rosecap",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_inscription_inkpurple02",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 3174,
+      "itemId": 3386,
+      "name": "Potion of Poison Cleansing",
+      "skill": 120,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 1288,
+          "name": "Large Venom Sac",
+          "quantity": 1
+        },
+        {
+          "id": 2453,
+          "name": "Bruiseweed",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_12",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Potion of Poison Cleansing · World drop (level 16–30)",
+      "availability": "observed"
+    },
+    {
+      "id": 3176,
+      "itemId": 3388,
+      "name": "Lesser Troll's Blood Elixir",
+      "skill": 125,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 2453,
+          "name": "Bruiseweed",
+          "quantity": 2
+        },
+        {
+          "id": 2450,
+          "name": "Briarthorn",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_79",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 3177,
+      "itemId": 3389,
+      "name": "Elixir of Lesser Defense",
+      "skill": 130,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3355,
+          "name": "Wild Steelbloom",
+          "quantity": 1
+        },
+        {
+          "id": 3820,
+          "name": "Stranglekelp",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_64",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 7837,
+      "itemId": 6371,
+      "name": "Fire Oil",
+      "skill": 130,
+      "skillApproximate": false,
+      "quantity": 2,
+      "category": "Reagents",
+      "reagents": [
+        {
+          "id": 6359,
+          "name": "Firefin Snapper",
+          "quantity": 2
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_38",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1251743,
+      "itemId": 250946,
+      "name": "Mender's Potion",
+      "skill": 130,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3819,
+          "name": "Wintersbite",
+          "quantity": 2
+        },
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potiond_6",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Mender's Potion · Vendor (45 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1244646,
+      "itemId": 247240,
+      "name": "Discolored Healing Potion",
+      "skill": 135,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        },
+        {
+          "id": 2453,
+          "name": "Bruiseweed",
+          "quantity": 1
+        },
+        {
+          "id": 730,
+          "name": "Murloc Eye",
+          "quantity": 1
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_37",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Apothecary Renferrel or Odd Child after the Discolored Healing Potion quest",
+      "availability": "observed"
+    },
+    {
+      "id": 1250802,
+      "itemId": 250354,
+      "name": "Elixir of Intellect",
+      "skill": 135,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3358,
+          "name": "Khadgar's Whisker",
+          "quantity": 3
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_44",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Intellect · Drop: Thousand Needles (Galak Mauler)",
+      "availability": "observed"
+    },
+    {
+      "id": 7256,
+      "itemId": 6048,
+      "name": "Shadow Protection Potion",
+      "skill": 135,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3369,
+          "name": "Grave Moss",
+          "quantity": 1
+        },
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_44",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Shadow Protection Potion · Vendor (Christoph Jeffcoat, Harklan Moongrove)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251731,
+      "itemId": 250934,
+      "name": "Spellblasting Potion",
+      "skill": 135,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3355,
+          "name": "Wild Steelbloom",
+          "quantity": 1
+        },
+        {
+          "id": 3369,
+          "name": "Grave Moss",
+          "quantity": 1
+        },
+        {
+          "id": 3371,
+          "name": "Empty Vial",
+          "quantity": 1,
+          "vendorBuy": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potiond_2",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Spellblasting Potion · Vendor (45 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 7845,
+      "itemId": 6373,
+      "name": "Elixir of Fire Power",
+      "skill": 140,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 6371,
+          "name": "Fire Oil",
+          "quantity": 2
+        },
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_55",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 2333,
+      "itemId": 3390,
+      "name": "Elixir of Lesser Agility",
+      "skill": 140,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3355,
+          "name": "Wild Steelbloom",
+          "quantity": 1
+        },
+        {
+          "id": 2452,
+          "name": "Swiftthistle",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_92",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Lesser Agility · World drop (level 21–35)",
+      "availability": "observed"
+    },
+    {
+      "id": 1263005,
+      "itemId": 279970,
+      "name": "Fermenter",
+      "skill": 140,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Camping",
+      "reagents": [
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        },
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 1
+        },
+        {
+          "id": 2452,
+          "name": "Swiftthistle",
+          "quantity": 1
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_alchemy_90_cauldron",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Blueprint: Fermenter · Drop: Ruins of Lordaeron (Rath'mael)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251737,
+      "itemId": 250940,
+      "name": "Frenzy Potion",
+      "skill": 140,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3818,
+          "name": "Fadeleaf",
+          "quantity": 2
+        },
+        {
+          "id": 2450,
+          "name": "Briarthorn",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potiond_3",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Frenzy Potion · Vendor (45 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250781,
+      "itemId": 250332,
+      "name": "Cleric's Elixir",
+      "skill": 145,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3819,
+          "name": "Wintersbite",
+          "quantity": 2
+        },
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_139",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Cleric's Elixir · Drop: Ashenvale (Xavian Hellcaller)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250783,
+      "itemId": 250334,
+      "name": "Elixir of Fortitude",
+      "skill": 150,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 4
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_44",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Fortitude · Drop: Desolace (Kolkar Centaur)",
+      "availability": "observed"
+    },
+    {
+      "id": 3188,
+      "itemId": 3391,
+      "name": "Elixir of Ogre Strength",
+      "skill": 150,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 2449,
+          "name": "Earthroot",
+          "quantity": 1
+        },
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_57",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Ogre's Strength · World drop (level 21–36)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250798,
+      "itemId": 250349,
+      "name": "Elixir of Strength",
+      "skill": 150,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3355,
+          "name": "Wild Steelbloom",
+          "quantity": 3
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_58",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Strength · Drop: Ashenvale (Shadethicket Oracle)",
+      "availability": "observed"
+    },
+    {
+      "id": 6624,
+      "itemId": 5634,
+      "name": "Free Action Potion",
+      "skill": 150,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 6370,
+          "name": "Blackmouth Oil",
+          "quantity": 2
+        },
+        {
+          "id": 3820,
+          "name": "Stranglekelp",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_04",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Free Action Potion · Vendor (Kor'geld, Soolie Berryfizz, Ulthir)",
+      "availability": "observed"
+    },
+    {
+      "id": 3452,
+      "itemId": 3827,
+      "name": "Mana Potion",
+      "skill": 160,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 3820,
+          "name": "Stranglekelp",
+          "quantity": 1
+        },
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_72",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1250796,
+      "itemId": 250347,
+      "name": "Elixir of Greater Spirit",
+      "skill": 165,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8836,
+          "name": "Arthas' Tears",
+          "quantity": 3
+        },
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_116",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Greater Spirit · Vendor (120 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 7257,
+      "itemId": 6049,
+      "name": "Fire Protection Potion",
+      "skill": 165,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 4402,
+          "name": "Small Flame Sac",
+          "quantity": 1
+        },
+        {
+          "id": 6371,
+          "name": "Fire Oil",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_16",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Fire Protection Potion · Vendor (Jeeda, Nandar Branson)",
+      "availability": "observed"
+    },
+    {
+      "id": 3448,
+      "itemId": 3823,
+      "name": "Lesser Invisibility Potion",
+      "skill": 165,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3818,
+          "name": "Fadeleaf",
+          "quantity": 1
+        },
+        {
+          "id": 3355,
+          "name": "Wild Steelbloom",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_18",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 3449,
+      "itemId": 3824,
+      "name": "Shadow Oil",
+      "skill": 165,
+      "skillApproximate": false,
+      "quantity": 2,
+      "category": "Weapon Oils",
+      "reagents": [
+        {
+          "id": 3818,
+          "name": "Fadeleaf",
+          "quantity": 4
+        },
+        {
+          "id": 3369,
+          "name": "Grave Moss",
+          "quantity": 4
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_23",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Fermenter",
+      "source": "Recipe: Shadow Oil · Vendor (Bliztik, Montarr)",
+      "availability": "observed"
+    },
+    {
+      "id": 3450,
+      "itemId": 3825,
+      "name": "Elixir of Lesser Fortitude",
+      "skill": 175,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3355,
+          "name": "Wild Steelbloom",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_43",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 6618,
+      "itemId": 5633,
+      "name": "Great Rage Potion",
+      "skill": 175,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 5637,
+          "name": "Large Fang",
+          "quantity": 1
+        },
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_21",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Great Rage Potion · Vendor (Hagrus, Ulthir)",
+      "availability": "observed"
+    },
+    {
+      "id": 1244647,
+      "itemId": 247241,
+      "name": "Greater Discolored Healing Potion",
+      "skill": 175,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        },
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 1
+        },
+        {
+          "id": 730,
+          "name": "Murloc Eye",
+          "quantity": 1
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_38",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Apothecary Renferrel or Odd Child after the Discolored Healing Potion quest",
+      "availability": "observed"
+    },
+    {
+      "id": 1250790,
+      "itemId": 250341,
+      "name": "Greater Mageblood Elixir",
+      "skill": 175,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "quantity": 3
+        },
+        {
+          "id": 8836,
+          "name": "Arthas' Tears",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_168",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Mageblood Elixir · Vendor (120 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 11447,
+      "itemId": 8827,
+      "name": "Draught of Water Walking",
+      "skill": 180,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 6370,
+          "name": "Blackmouth Oil",
+          "quantity": 1
+        },
+        {
+          "id": 3357,
+          "name": "Liferoot",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_15",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Draught of Water Walking · observed on the auction house",
+      "availability": "observed"
+    },
+    {
+      "id": 1251744,
+      "itemId": 250947,
+      "name": "Greater Mender's Potion",
+      "skill": 180,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 8836,
+          "name": "Arthas' Tears",
+          "quantity": 2
+        },
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potionf_3",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 3451,
+      "itemId": 3826,
+      "name": "Troll's Blood Elixir",
+      "skill": 180,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3357,
+          "name": "Liferoot",
+          "quantity": 1
+        },
+        {
+          "id": 2453,
+          "name": "Bruiseweed",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_80",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Troll's Blood Elixir · World drop (level 31–46)",
+      "availability": "observed"
+    },
+    {
+      "id": 11449,
+      "itemId": 8949,
+      "name": "Elixir of Agility",
+      "skill": 185,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3820,
+          "name": "Stranglekelp",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_93",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1251732,
+      "itemId": 250935,
+      "name": "Greater Spellblasting Potion",
+      "skill": 185,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 2
+        },
+        {
+          "id": 3818,
+          "name": "Fadeleaf",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potionf_4",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Spellblasting Potion · Vendor (Gorhak) · Quest: A New Need for Shadow Protection",
+      "availability": "observed"
+    },
+    {
+      "id": 21923,
+      "itemId": 17708,
+      "name": "Elixir of Frost Power",
+      "skill": 190,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3819,
+          "name": "Wintersbite",
+          "quantity": 2
+        },
+        {
+          "id": 3358,
+          "name": "Khadgar's Whisker",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_76",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Frost Power · Drop: Eastern Plaguelands (Frenzied Plaguehound) · Drop: Smokywood Pastures Special Gift",
+      "availability": "observed"
+    },
+    {
+      "id": 7258,
+      "itemId": 6050,
+      "name": "Frost Protection Potion",
+      "skill": 190,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3819,
+          "name": "Wintersbite",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_13",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Frost Protection Potion · Vendor (Drovnar Strongbrew, Glyx Brewright)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251738,
+      "itemId": 250941,
+      "name": "Greater Frenzy Potion",
+      "skill": 190,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "quantity": 3
+        },
+        {
+          "id": 3818,
+          "name": "Fadeleaf",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potionf_1",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Frenzy Potion · Vendor (Gorhak) · Quest: A New Need for Shadow Protection",
+      "availability": "observed"
+    },
+    {
+      "id": 439960,
+      "itemId": 217398,
+      "name": "Lesser Arcane Elixir",
+      "skill": 190,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_108",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Lesser Arcane Elixir",
+      "availability": "legacy"
+    },
+    {
+      "id": 7259,
+      "itemId": 6052,
+      "name": "Nature Protection Potion",
+      "skill": 190,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3357,
+          "name": "Liferoot",
+          "quantity": 1
+        },
+        {
+          "id": 3820,
+          "name": "Stranglekelp",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_06",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Nature Protection Potion · 4 vendors Alchemist Pestlezugg, Bronk, Glyx Brewright, Logannas",
+      "availability": "observed"
+    },
+    {
+      "id": 3453,
+      "itemId": 3828,
+      "name": "Draught of Detect Lesser Invisibility",
+      "skill": 195,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 3358,
+          "name": "Khadgar's Whisker",
+          "quantity": 1
+        },
+        {
+          "id": 3818,
+          "name": "Fadeleaf",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_01",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Detect Lesser Invisibility · World drop (level 30–45)",
+      "availability": "observed"
+    },
+    {
+      "id": 11450,
+      "itemId": 8951,
+      "name": "Elixir of Defense",
+      "skill": 195,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3355,
+          "name": "Wild Steelbloom",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_65",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1250782,
+      "itemId": 250333,
+      "name": "Greater Cleric's Elixir",
+      "skill": 195,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8836,
+          "name": "Arthas' Tears",
+          "quantity": 3
+        },
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_150",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Cleric's Elixir · Vendor (120 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250776,
+      "itemId": 250327,
+      "name": "Potion of Predatory Senses",
+      "skill": 195,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 3818,
+          "name": "Fadeleaf",
+          "quantity": 2
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "trade_alchemy_dpotion_d12",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Potion of Predatory Senses · Drop: Desolace (Nether Sorceress)",
+      "availability": "observed"
+    },
+    {
+      "id": 12609,
+      "itemId": 10592,
+      "name": "Catseye Draught",
+      "skill": 200,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 3818,
+          "name": "Fadeleaf",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_36",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1250784,
+      "itemId": 250335,
+      "name": "Elixir of Greater Fortitude",
+      "skill": 200,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 4
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_45",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Greater Fortitude · Vendor (120 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 3454,
+      "itemId": 3829,
+      "name": "Frost Oil",
+      "skill": 200,
+      "skillApproximate": false,
+      "quantity": 2,
+      "category": "Weapon Oils",
+      "reagents": [
+        {
+          "id": 3358,
+          "name": "Khadgar's Whisker",
+          "quantity": 4
+        },
+        {
+          "id": 3819,
+          "name": "Wintersbite",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_20",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Fermenter",
+      "source": "Recipe: Frost Oil · Vendor (Bro'kin)",
+      "availability": "observed"
+    },
+    {
+      "id": 435969,
+      "itemId": 213372,
+      "name": "Insulating Gniodine",
+      "skill": 200,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        },
+        {
+          "id": 213371,
+          "name": "Crate of Tainted Gniodine Solution",
+          "quantity": 5
+        }
+      ],
+      "quality": 3,
+      "icon": "inv_potion_164",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Insulating Gniodine",
+      "availability": "legacy"
+    },
+    {
+      "id": 11448,
+      "itemId": 6149,
+      "name": "Greater Mana Potion",
+      "skill": 205,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 3358,
+          "name": "Khadgar's Whisker",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_73",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 11451,
+      "itemId": 8956,
+      "name": "Oil of Immolation",
+      "skill": 205,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_11",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1250775,
+      "itemId": 250326,
+      "name": "Revealing Draught",
+      "skill": 205,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 3818,
+          "name": "Fadeleaf",
+          "quantity": 3
+        },
+        {
+          "id": 3358,
+          "name": "Khadgar's Whisker",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "trade_alchemy_dpotion_e2",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": false,
+      "tradeable": false,
+      "source": "Acquisition unconfirmed",
+      "availability": "client"
+    },
+    {
+      "id": 11456,
+      "itemId": 9061,
+      "name": "Goblin Rocket Fuel",
+      "skill": 210,
+      "skillApproximate": false,
+      "quantity": 2,
+      "category": "Reagents",
+      "reagents": [
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "quantity": 1
+        },
+        {
+          "id": 9260,
+          "name": "Volatile Rum",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_cask_02",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Fermenter",
+      "source": "Recipe: Goblin Rocket Fuel · crafted by Goblin Engineers",
+      "availability": "observed"
+    },
+    {
+      "id": 11453,
+      "itemId": 9036,
+      "name": "Magic Resistance Potion",
+      "skill": 210,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3358,
+          "name": "Khadgar's Whisker",
+          "quantity": 1
+        },
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_120",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Magic Resistance Potion · World drop (level 35–51)",
+      "availability": "observed"
+    },
+    {
+      "id": 22808,
+      "itemId": 18294,
+      "name": "Draught of Greater Water Breathing",
+      "skill": 215,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 7972,
+          "name": "Ichor of Undeath",
+          "quantity": 1
+        },
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_05",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 4942,
+      "itemId": 4623,
+      "name": "Lesser Stoneshield Potion",
+      "skill": 215,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3858,
+          "name": "Mithril Ore",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_67",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Lesser Stoneshield Potion · Quest: Liquid Stone",
+      "availability": "observed"
+    },
+    {
+      "id": 435971,
+      "itemId": 215162,
+      "name": "Mildly Irradiated Rejuvenation Potion",
+      "skill": 225,
+      "skillApproximate": false,
+      "quantity": 5,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 213371,
+          "name": "Crate of Tainted Gniodine Solution",
+          "quantity": 1
+        },
+        {
+          "id": 2456,
+          "name": "Minor Rejuvenation Potion",
+          "quantity": 1
+        },
+        {
+          "id": 215430,
+          "name": "Gnomeregan Fallout",
+          "quantity": 3
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 5,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_alchemy_elixir_03",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Mildly-Irradiated Rejuvenation Potion",
+      "availability": "legacy"
+    },
+    {
+      "id": 11459,
+      "itemId": 9149,
+      "name": "Philosopher's Stone",
+      "skill": 225,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Miscellaneous",
+      "reagents": [
+        {
+          "id": 3575,
+          "name": "Iron Bar",
+          "quantity": 4
+        },
+        {
+          "id": 9262,
+          "name": "Black Vitriol",
+          "quantity": 1
+        },
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "quantity": 4
+        },
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "quantity": 4
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_misc_orb_01",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": true,
+      "bindingKnown": true,
+      "tradeable": false,
+      "source": "Recipe: Philosopher's Stone · Vendor (Alchemist Pestlezugg)",
+      "availability": "observed"
+    },
+    {
+      "id": 11452,
+      "itemId": 9030,
+      "name": "Restorative Potion",
+      "skill": 225,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 7067,
+          "name": "Elemental Earth",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_01",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Acquisition unconfirmed",
+      "availability": "client"
+    },
+    {
+      "id": 11479,
+      "itemId": 3577,
+      "name": "Transmute: Iron to Gold",
+      "skill": 225,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 3575,
+          "name": "Iron Bar",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_ingot_03",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 3600,
+      "source": "Recipe: Transmute Iron to Gold · Vendor (Alchemist Pestlezugg)",
+      "availability": "observed"
+    },
+    {
+      "id": 11480,
+      "itemId": 6037,
+      "name": "Transmute: Mithril to Truesilver",
+      "skill": 225,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 3860,
+          "name": "Mithril Bar",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_ingot_08",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 3600,
+      "source": "Recipe: Transmute Mithril to Truesilver · Vendor (Alchemist Pestlezugg)",
+      "availability": "observed"
+    },
+    {
+      "id": 11458,
+      "itemId": 9144,
+      "name": "Wildvine Potion",
+      "skill": 225,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 8153,
+          "name": "Wildvine",
+          "quantity": 1
+        },
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_34",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Wildvine Potion · World drop (level 37–51)",
+      "availability": "observed"
+    },
+    {
+      "id": 11460,
+      "itemId": 9154,
+      "name": "Draught of Detect Undead",
+      "skill": 230,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 8836,
+          "name": "Arthas' Tears",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_53",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 15833,
+      "itemId": 12190,
+      "name": "Dreamless Sleep Potion",
+      "skill": 230,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "quantity": 3
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_83",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 1244648,
+      "itemId": 247242,
+      "name": "Superior Discolored Healing Potion",
+      "skill": 230,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        },
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 1
+        },
+        {
+          "id": 730,
+          "name": "Murloc Eye",
+          "quantity": 1
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_39",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Apothecary Renferrel or Odd Child after the Discolored Healing Potion quest",
+      "availability": "observed"
+    },
+    {
+      "id": 1251745,
+      "itemId": 250948,
+      "name": "Superior Mender's Potion",
+      "skill": 230,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 2
+        },
+        {
+          "id": 8836,
+          "name": "Arthas' Tears",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_misc_potiona3",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Superior Mender's Potion · Drop: The Hinterlands (Vilebranch Witch Doctor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1249632,
+      "itemId": 249431,
+      "name": "Viridian Dye",
+      "skill": 230,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Reagents",
+      "reagents": [
+        {
+          "id": 249274,
+          "name": "Stranglevine",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_inscription_inkgreen01",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Fermenter",
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 11461,
+      "itemId": 9155,
+      "name": "Arcane Elixir",
+      "skill": 235,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_30",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 11465,
+      "itemId": 9179,
+      "name": "Elixir of Greater Intellect",
+      "skill": 235,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "quantity": 1
+        },
+        {
+          "id": 3358,
+          "name": "Khadgar's Whisker",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_10",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 11464,
+      "itemId": 9172,
+      "name": "Invisibility Potion",
+      "skill": 235,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 8845,
+          "name": "Ghost Mushroom",
+          "quantity": 1
+        },
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_25",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Invisibility Potion · World drop (level 41–56)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251733,
+      "itemId": 250936,
+      "name": "Superior Spellblasting Potion",
+      "skill": 235,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3819,
+          "name": "Wintersbite",
+          "quantity": 2
+        },
+        {
+          "id": 3358,
+          "name": "Khadgar's Whisker",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_misc_potiona2",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Superior Spellblasting Potion · Drop: Azshara (Spitelash Screamer)",
+      "availability": "observed"
+    },
+    {
+      "id": 11468,
+      "itemId": 9197,
+      "name": "Draught of Dream Vision",
+      "skill": 240,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "quantity": 3
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_14",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Draught of Dream Vision · World drop (level 43–56)",
+      "availability": "observed"
+    },
+    {
+      "id": 11467,
+      "itemId": 9187,
+      "name": "Elixir of Greater Agility",
+      "skill": 240,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_94",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 11466,
+      "itemId": 9088,
+      "name": "Gift of Arthas",
+      "skill": 240,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8836,
+          "name": "Arthas' Tears",
+          "quantity": 1
+        },
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_28",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Gift of Arthas · Drop: Western Plaguelands (Skeletal Flayer, Slavering Ghoul)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251739,
+      "itemId": 250942,
+      "name": "Superior Frenzy Potion",
+      "skill": 240,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "quantity": 3
+        },
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_misc_potiona6",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Superior Frenzy Potion · Drop: Feralas (Northspring Roguefeather)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251751,
+      "itemId": 250953,
+      "name": "Dragonfire Potion",
+      "skill": 245,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 2
+        },
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_33",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Dragonfire Potion · Vendor (120 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 11472,
+      "itemId": 9206,
+      "name": "Elixir of Greater Strength",
+      "skill": 245,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 1
+        },
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_59",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Giants · World drop (level 41–56)",
+      "availability": "observed"
+    },
+    {
+      "id": 11473,
+      "itemId": 9210,
+      "name": "Ghost Dye",
+      "skill": 245,
+      "skillApproximate": false,
+      "quantity": 2,
+      "category": "Reagents",
+      "reagents": [
+        {
+          "id": 8845,
+          "name": "Ghost Mushroom",
+          "quantity": 2
+        },
+        {
+          "id": 4342,
+          "name": "Purple Dye",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_poison_mindnumbing",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Fermenter",
+      "source": "Recipe: Ghost Dye · Vendor (Bronk, Logannas)",
+      "availability": "observed"
+    },
+    {
+      "id": 1244421,
+      "itemId": 246948,
+      "name": "Distilled Firewater",
+      "skill": 250,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 3819,
+          "name": "Wintersbite",
+          "quantity": 4
+        },
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 2
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_92",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Distilled Firewater · Quest: Running Firewater",
+      "availability": "observed"
+    },
+    {
+      "id": 11478,
+      "itemId": 9233,
+      "name": "Draught of Detect Demon",
+      "skill": 250,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Draughts",
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_53",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 26277,
+      "itemId": 21546,
+      "name": "Elixir of Holy Power",
+      "skill": 250,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 6371,
+          "name": "Fire Oil",
+          "quantity": 3
+        },
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "quantity": 3
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_62",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Holy Power · Drop: Searing Gorge (Dark Iron Slaver, Dark Iron Taskmaster, Dark Iron Watchman)",
+      "availability": "observed"
+    },
+    {
+      "id": 11476,
+      "itemId": 9264,
+      "name": "Elixir of Shadow Power",
+      "skill": 250,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8845,
+          "name": "Ghost Mushroom",
+          "quantity": 3
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_48",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Shadow Power · Vendor (Algernon, Maria Lumere)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250778,
+      "itemId": 250329,
+      "name": "Elixir of the Phalanx",
+      "skill": 250,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13464,
+          "name": "Golden Sansam",
+          "quantity": 2
+        },
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 4
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "trade_alchemy_dpotion_a25",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of the Phalanx · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 446226,
+      "itemId": 221024,
+      "name": "Flask of Everlasting Nightmares",
+      "skill": 250,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 221021,
+          "name": "Nightmare Seed",
+          "quantity": 10
+        },
+        {
+          "id": 220688,
+          "name": "Inert Mantle of Nightmares",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 4,
+      "icon": "inv_alchemy_endlessflask_01",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": true,
+      "bindingKnown": true,
+      "tradeable": false,
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 448085,
+      "itemId": 222952,
+      "name": "Flask of Restless Dreams",
+      "skill": 250,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 221021,
+          "name": "Nightmare Seed",
+          "quantity": 10
+        },
+        {
+          "id": 220688,
+          "name": "Inert Mantle of Nightmares",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 4,
+      "icon": "inv_alchemy_endlessflask_02",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": true,
+      "bindingKnown": true,
+      "tradeable": false,
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 446851,
+      "itemId": 221313,
+      "name": "Jar of Nightmarish Mojo",
+      "skill": 250,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 221021,
+          "name": "Nightmare Seed",
+          "quantity": 5
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        },
+        {
+          "id": 221312,
+          "name": "Flask of Atal'ai Mojo",
+          "quantity": 5
+        }
+      ],
+      "quality": 3,
+      "icon": "inv_alchemy_elixir_03",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 3175,
+      "itemId": 3387,
+      "name": "Limited Invulnerability Potion",
+      "skill": 250,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "quantity": 2
+        },
+        {
+          "id": 8845,
+          "name": "Ghost Mushroom",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_62",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Limited Invulnerability Potion · World drop (level 41–56)",
+      "availability": "observed"
+    },
+    {
+      "id": 11477,
+      "itemId": 9224,
+      "name": "Potion of Demon Slaying",
+      "skill": 250,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 1
+        },
+        {
+          "id": 8845,
+          "name": "Ghost Mushroom",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_27",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Potion of Demon Slaying · Vendor (Nina Lightbrew, Rartar)",
+      "availability": "observed"
+    },
+    {
+      "id": 17551,
+      "itemId": 13423,
+      "name": "Stonescale Oil",
+      "skill": 250,
+      "skillApproximate": false,
+      "quantity": 2,
+      "category": "Reagents",
+      "reagents": [
+        {
+          "id": 13422,
+          "name": "Stonescale Eel",
+          "quantity": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "quantity": 1,
+          "vendorBuy": 40
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_68",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Alchemy trainer",
+      "availability": "observed"
+    },
+    {
+      "id": 17552,
+      "itemId": 13442,
+      "name": "Mighty Rage Potion",
+      "skill": 255,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 3
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_41",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Mighty Rage Potion · Drop: Burning Steppes (Blackrock Slayer)",
+      "availability": "observed"
+    },
+    {
+      "id": 17553,
+      "itemId": 13443,
+      "name": "Superior Mana Potion",
+      "skill": 260,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 2
+        },
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_74",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Superior Mana Potion · Vendor (Algernon, Ulthir)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251749,
+      "itemId": 250951,
+      "name": "Caustic Smog Potion",
+      "skill": 265,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 8845,
+          "name": "Ghost Mushroom",
+          "quantity": 2
+        },
+        {
+          "id": 3369,
+          "name": "Grave Moss",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "trade_alchemy_dpotion_c26",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Caustic Smog Potion · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 17554,
+      "itemId": 13445,
+      "name": "Elixir of Greater Defense",
+      "skill": 265,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13423,
+          "name": "Stonescale Oil",
+          "quantity": 2
+        },
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_66",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Superior Defense · Vendor (Kor'geld, Soolie Berryfizz)",
+      "availability": "observed"
+    },
+    {
+      "id": 17555,
+      "itemId": 13447,
+      "name": "Elixir of the Sages",
+      "skill": 270,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 1
+        },
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_29",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of the Sages · Drop: Eastern Plaguelands",
+      "availability": "observed"
+    },
+    {
+      "id": 1231583,
+      "itemId": 241650,
+      "name": "Major Discolored Healing Potion",
+      "skill": 270,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        },
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 1
+        },
+        {
+          "id": 730,
+          "name": "Murloc Eye",
+          "quantity": 1
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_40",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Apothecary Renferrel or Odd Child after the Discolored Healing Potion quest",
+      "availability": "observed"
+    },
+    {
+      "id": 17632,
+      "itemId": 13503,
+      "name": "Alchemist's Stone",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Miscellaneous",
+      "reagents": [
+        {
+          "id": 7078,
+          "name": "Essence of Fire",
+          "quantity": 8
+        },
+        {
+          "id": 7076,
+          "name": "Essence of Earth",
+          "quantity": 8
+        },
+        {
+          "id": 7082,
+          "name": "Essence of Air",
+          "quantity": 8
+        },
+        {
+          "id": 7080,
+          "name": "Essence of Water",
+          "quantity": 8
+        },
+        {
+          "id": 12803,
+          "name": "Living Essence",
+          "quantity": 8
+        },
+        {
+          "id": 9262,
+          "name": "Black Vitriol",
+          "quantity": 2
+        },
+        {
+          "id": 13468,
+          "name": "Black Lotus",
+          "quantity": 4
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_misc_orb_02",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": true,
+      "bindingKnown": true,
+      "tradeable": false,
+      "station": "Alchemy Laboratory",
+      "source": "Recipe: Alchemist's Stone · Dala Fairmaw (Barkskin Burrow, Exalted)",
+      "availability": "observed"
+    },
+    {
+      "id": 17557,
+      "itemId": 13453,
+      "name": "Elixir of Brute Force",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 2
+        },
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_40",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Brute Force · Drop: Small Brown-wrapped Package",
+      "availability": "observed"
+    },
+    {
+      "id": 1250777,
+      "itemId": 250328,
+      "name": "Elixir of Cunning",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 3
+        },
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_166",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Cunning · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250799,
+      "itemId": 250350,
+      "name": "Elixir of Ferocity",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 3
+        },
+        {
+          "id": 8845,
+          "name": "Ghost Mushroom",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_161",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Ferocity · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250787,
+      "itemId": 250338,
+      "name": "Elixir of Sages",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 4
+        },
+        {
+          "id": 13464,
+          "name": "Golden Sansam",
+          "quantity": 2
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_165",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Sages · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250797,
+      "itemId": 250348,
+      "name": "Elixir of the Whale",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 3
+        },
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_163",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of the Whale · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 24366,
+      "itemId": 20002,
+      "name": "Greater Dreamless Sleep Potion",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 2
+        },
+        {
+          "id": 13464,
+          "name": "Golden Sansam",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_83",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Dreamless Sleep Zandalar Tribe (Friendly)",
+      "availability": "observed"
+    },
+    {
+      "id": 24365,
+      "itemId": 20007,
+      "name": "Mageblood Elixir",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 1
+        },
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_137",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Mageblood Elixir Zandalar Tribe (Revered)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251748,
+      "itemId": 250950,
+      "name": "Potion of Venomous Blood",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 3
+        },
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_19",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Potion of Venomous Blood · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 17559,
+      "itemId": 7078,
+      "name": "Transmute: Air to Fire",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 7082,
+          "name": "Essence of Air",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "spell_fire_volcano",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 82800,
+      "source": "Recipe: Transmute Air to Fire Argent Dawn (Honored)",
+      "availability": "observed"
+    },
+    {
+      "id": 17187,
+      "itemId": 12360,
+      "name": "Transmute: Arcanite",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Greater Transmutations",
+      "reagents": [
+        {
+          "id": 12359,
+          "name": "Thorium Bar",
+          "quantity": 1
+        },
+        {
+          "id": 12363,
+          "name": "Arcane Crystal",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_misc_stonetablet_05",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 169200,
+      "source": "Recipe: Transmute Arcanite · Vendor (Alchemist Pestlezugg)",
+      "availability": "observed"
+    },
+    {
+      "id": 17566,
+      "itemId": 12803,
+      "name": "Transmute: Earth to Life",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 7076,
+          "name": "Essence of Earth",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "spell_nature_abolishmagic",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 82800,
+      "source": "Recipe: Transmute Earth to Life · World drop (level 48–60)",
+      "availability": "observed"
+    },
+    {
+      "id": 17561,
+      "itemId": 7080,
+      "name": "Transmute: Earth to Water",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 7076,
+          "name": "Essence of Earth",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "spell_nature_acid_01",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 82800,
+      "source": "Recipe: Transmute Earth to Water Timbermaw Hold (Friendly)",
+      "availability": "observed"
+    },
+    {
+      "id": 17560,
+      "itemId": 7076,
+      "name": "Transmute: Fire to Earth",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 7078,
+          "name": "Essence of Fire",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "spell_nature_strengthofearthtotem02",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 82800,
+      "source": "Recipe: Transmute Fire to Earth · Drop: Blackrock Depths (Guzzler) · Vendor (Plugger Spazzring)",
+      "availability": "observed"
+    },
+    {
+      "id": 1317279,
+      "itemId": 251290,
+      "name": "Transmute: Legionite",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Greater Transmutations",
+      "reagents": [
+        {
+          "id": 251291,
+          "name": "Heavy Thorium Bar",
+          "quantity": 1
+        },
+        {
+          "id": 248819,
+          "name": "Fel Crystal",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_blacksmithing_70_demonsteelbar",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 169200,
+      "source": "Recipe: Transmute Legionite · Drop: Mount Hyjal (Felguard Sentinel, Mazzogore)",
+      "availability": "observed"
+    },
+    {
+      "id": 17565,
+      "itemId": 7076,
+      "name": "Transmute: Life to Earth",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 12803,
+          "name": "Living Essence",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "spell_nature_strengthofearthtotem02",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 82800,
+      "source": "Recipe: Transmute Life to Earth · World drop (level 48–60)",
+      "availability": "observed"
+    },
+    {
+      "id": 17563,
+      "itemId": 7080,
+      "name": "Transmute: Undeath to Water",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 12808,
+          "name": "Essence of Undeath",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "spell_nature_acid_01",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 82800,
+      "source": "Recipe: Transmute Undeath to Water · World drop (level 47–60)",
+      "availability": "observed"
+    },
+    {
+      "id": 17562,
+      "itemId": 7082,
+      "name": "Transmute: Water to Air",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 7080,
+          "name": "Essence of Water",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "spell_nature_earthbind",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 82800,
+      "source": "Recipe: Transmute Water to Air · Vendor (Magnus Frostwake)",
+      "availability": "observed"
+    },
+    {
+      "id": 17564,
+      "itemId": 12808,
+      "name": "Transmute: Water to Undeath",
+      "skill": 275,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 7080,
+          "name": "Essence of Water",
+          "quantity": 1
+        }
+      ],
+      "quality": 2,
+      "icon": "spell_shadow_shadetruesight",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 82800,
+      "source": "Recipe: Transmute Water to Undeath · World drop (level 47–60)",
+      "availability": "observed"
+    },
+    {
+      "id": 17571,
+      "itemId": 13452,
+      "name": "Elixir of the Mongoose",
+      "skill": 280,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 2
+        },
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_32",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of the Mongoose · Drop: Azshara (Legashi Rogue) · Drop: Felwood (Jadefire Rogue)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250786,
+      "itemId": 250337,
+      "name": "Elixir of the Owl",
+      "skill": 280,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 4
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 2
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_164",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of the Owl · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 17570,
+      "itemId": 13455,
+      "name": "Greater Stoneshield Potion",
+      "skill": 280,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 13423,
+          "name": "Stonescale Oil",
+          "quantity": 3
+        },
+        {
+          "id": 10620,
+          "name": "Thorium Ore",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_69",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Stoneshield Potion · World drop (level 51–61)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251747,
+      "itemId": 250949,
+      "name": "Major Mender's Potion",
+      "skill": 280,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 3
+        },
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 1
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potione_2",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Major Mender's Potion · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251753,
+      "itemId": 250955,
+      "name": "Potion of Beast Slaying",
+      "skill": 280,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 2
+        },
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 2
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_alchemy_80_potion02yellow",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Potion of Beast Slaying · Quest: Gettin' Buzzed",
+      "availability": "observed"
+    },
+    {
+      "id": 1251752,
+      "itemId": 250954,
+      "name": "Potion of Elemental Purging",
+      "skill": 280,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "quantity": 2
+        },
+        {
+          "id": 3819,
+          "name": "Wintersbite",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_alchemy_80_potion02blue",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Potion of Elemental Purging · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250792,
+      "itemId": 250343,
+      "name": "Elixir of Nature Power",
+      "skill": 285,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13464,
+          "name": "Golden Sansam",
+          "quantity": 4
+        },
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_97",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Nature Power · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250785,
+      "itemId": 250336,
+      "name": "Elixir of Wicked Regeneration",
+      "skill": 285,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13464,
+          "name": "Golden Sansam",
+          "quantity": 3
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "trade_alchemy_dpotion_a22",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of Wicked Regeneration · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 17573,
+      "itemId": 13454,
+      "name": "Greater Arcane Elixir",
+      "skill": 285,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 3
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_109",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Arcane Elixir · World drop (level 51–61)",
+      "availability": "observed"
+    },
+    {
+      "id": 24367,
+      "itemId": 20008,
+      "name": "Living Action Potion",
+      "skill": 285,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 13467,
+          "name": "Icecap",
+          "quantity": 2
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 2
+        },
+        {
+          "id": 10286,
+          "name": "Heart of the Wild",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_07",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Living Action Potion Zandalar Tribe (Exalted)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251734,
+      "itemId": 250937,
+      "name": "Major Spellblasting Potion",
+      "skill": 285,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 2
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 1
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potione_4",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Major Spellblasting Potion · Vendor (180 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 17572,
+      "itemId": 13462,
+      "name": "Purification Potion",
+      "skill": 285,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 13467,
+          "name": "Icecap",
+          "quantity": 2
+        },
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_31",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Purification Potion · World drop (level 51–61)",
+      "availability": "observed"
+    },
+    {
+      "id": 17577,
+      "itemId": 13461,
+      "name": "Greater Arcane Protection Potion",
+      "skill": 290,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 11176,
+          "name": "Dream Dust",
+          "quantity": 1
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_83",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Arcane Protection Potion · Drop: Winterspring (Cobalt Mageweaver)",
+      "availability": "observed"
+    },
+    {
+      "id": 17574,
+      "itemId": 13457,
+      "name": "Greater Fire Protection Potion",
+      "skill": 290,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 7068,
+          "name": "Elemental Fire",
+          "quantity": 1
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_24",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Fire Protection Potion · Drop: Blackrock Spire (Trash)",
+      "availability": "observed"
+    },
+    {
+      "id": 17575,
+      "itemId": 13456,
+      "name": "Greater Frost Protection Potion",
+      "skill": 290,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 7070,
+          "name": "Elemental Water",
+          "quantity": 1
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_20",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Frost Protection Potion · Drop: Winterspring (Frostmaul Giant)",
+      "availability": "observed"
+    },
+    {
+      "id": 17579,
+      "itemId": 13460,
+      "name": "Greater Holy Protection Potion",
+      "skill": 290,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 7069,
+          "name": "Elemental Air",
+          "quantity": 1
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_09",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Holy Protection Potion",
+      "availability": "client"
+    },
+    {
+      "id": 17576,
+      "itemId": 13458,
+      "name": "Greater Nature Protection Potion",
+      "skill": 290,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 7067,
+          "name": "Elemental Earth",
+          "quantity": 1
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_22",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Nature Protection Potion · Drop: Western Plaguelands (Rotting Behemoth, Decaying Horror)",
+      "availability": "observed"
+    },
+    {
+      "id": 17578,
+      "itemId": 13459,
+      "name": "Greater Shadow Protection Potion",
+      "skill": 290,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 3824,
+          "name": "Shadow Oil",
+          "quantity": 1
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_23",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Greater Shadow Protection Potion · Drop: Eastern Plaguelands (Dark Adept, Shadowmage)",
+      "availability": "observed"
+    },
+    {
+      "id": 1251740,
+      "itemId": 250943,
+      "name": "Major Frenzy Potion",
+      "skill": 290,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Potions",
+      "reagents": [
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 3
+        },
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "quantity": 2
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potione_6",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Major Frenzy Potion · Vendor (240 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 24368,
+      "itemId": 20004,
+      "name": "Major Troll's Blood Elixir",
+      "skill": 290,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 1
+        },
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_82",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Major Troll's Blood Elixir Zandalar Tribe (Honored)",
+      "availability": "observed"
+    },
+    {
+      "id": 17580,
+      "itemId": 13444,
+      "name": "Major Mana Potion",
+      "skill": 295,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 3
+        },
+        {
+          "id": 13467,
+          "name": "Icecap",
+          "quantity": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_76",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Major Mana Potion · Drop: Scholomance (Darkmaster Gandling) · Vendor (Magnus Frostwake)",
+      "availability": "observed"
+    },
+    {
+      "id": 1263078,
+      "itemId": 279990,
+      "name": "Alchemy Laboratory",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Camping",
+      "reagents": [
+        {
+          "id": 273125,
+          "name": "Lich's Index Finger",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 2
+        }
+      ],
+      "quality": 1,
+      "icon": "10prof_portabletable_alchemy01",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Blueprint: Alchemy Laboratory · Drop: Scholomance (Ras Frostwhisperer)",
+      "availability": "observed"
+    },
+    {
+      "id": 1250800,
+      "itemId": 250351,
+      "name": "Elixir of the Grizzly",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Elixirs",
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 3
+        },
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_160",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Elixir of the Grizzly · Vendor (240 Merchant's Favor)",
+      "availability": "observed"
+    },
+    {
+      "id": 17638,
+      "itemId": 13513,
+      "name": "Flask of Chromatic Resistance",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Flasks",
+      "reagents": [
+        {
+          "id": 13467,
+          "name": "Icecap",
+          "quantity": 30
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 10
+        },
+        {
+          "id": 13468,
+          "name": "Black Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_48",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "source": "Recipe: Flask of Chromatic Resistance · Drop: Blackrock Spire (Gyth)",
+      "availability": "observed"
+    },
+    {
+      "id": 17636,
+      "itemId": 13511,
+      "name": "Flask of Distilled Wisdom",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Flasks",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 30
+        },
+        {
+          "id": 13467,
+          "name": "Icecap",
+          "quantity": 10
+        },
+        {
+          "id": 13468,
+          "name": "Black Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_97",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "source": "Recipe: Flask of Distilled Wisdom · Drop: Stratholme (Balnazzar)",
+      "availability": "observed"
+    },
+    {
+      "id": 1293559,
+      "itemId": 274273,
+      "name": "Flask of Natural Accuracy",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Flasks",
+      "reagents": [
+        {
+          "id": 248822,
+          "name": "Death Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 248821,
+          "name": "Demonsage",
+          "quantity": 12
+        },
+        {
+          "id": 13464,
+          "name": "Golden Sansam",
+          "quantity": 9
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_potionc_5",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "source": "Recipe: Flask of Natural Accuracy",
+      "availability": "client"
+    },
+    {
+      "id": 1293560,
+      "itemId": 274274,
+      "name": "Flask of Natural Aggression",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Flasks",
+      "reagents": [
+        {
+          "id": 248822,
+          "name": "Death Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 248821,
+          "name": "Demonsage",
+          "quantity": 18
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 6
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_potionc_1",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "source": "Recipe: Flask of Natural Aggression",
+      "availability": "client"
+    },
+    {
+      "id": 1293561,
+      "itemId": 274275,
+      "name": "Flask of Natural Precision",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Flasks",
+      "reagents": [
+        {
+          "id": 248822,
+          "name": "Death Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 248823,
+          "name": "Marefoil",
+          "quantity": 12
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 9
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_potionc_3",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "source": "Recipe: Flask of Natural Precision",
+      "availability": "client"
+    },
+    {
+      "id": 1293562,
+      "itemId": 274276,
+      "name": "Flask of Natural Swiftness",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Flasks",
+      "reagents": [
+        {
+          "id": 248822,
+          "name": "Death Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 248823,
+          "name": "Marefoil",
+          "quantity": 18
+        },
+        {
+          "id": 13467,
+          "name": "Icecap",
+          "quantity": 6
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 2,
+      "icon": "inv_potionc_4",
+      "isNew": true,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "source": "Recipe: Flask of Natural Swiftness",
+      "availability": "client"
+    },
+    {
+      "id": 17634,
+      "itemId": 13506,
+      "name": "Flask of Petrification",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Flasks",
+      "reagents": [
+        {
+          "id": 13423,
+          "name": "Stonescale Oil",
+          "quantity": 30
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 10
+        },
+        {
+          "id": 13468,
+          "name": "Black Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_26",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "source": "Recipe: Flask of Petrification · World drop (level 52–61)",
+      "availability": "observed"
+    },
+    {
+      "id": 17637,
+      "itemId": 13512,
+      "name": "Flask of Supreme Power",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Flasks",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 30
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 10
+        },
+        {
+          "id": 13468,
+          "name": "Black Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_41",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "source": "Recipe: Flask of Supreme Power · Drop: Scholomance (Ras Frostwhisperer)",
+      "availability": "observed"
+    },
+    {
+      "id": 17635,
+      "itemId": 13510,
+      "name": "Flask of the Titans",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Flasks",
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "quantity": 30
+        },
+        {
+          "id": 13423,
+          "name": "Stonescale Oil",
+          "quantity": 10
+        },
+        {
+          "id": 13468,
+          "name": "Black Lotus",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_62",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "source": "Recipe: Flask of the Titans · Drop: Blackrock Spire (General Drakkisath)",
+      "availability": "observed"
+    },
+    {
+      "id": 24266,
+      "itemId": 19931,
+      "name": "Gurubashi Mojo Madness",
+      "skill": 300,
+      "skillApproximate": true,
+      "quantity": 3,
+      "category": "Miscellaneous",
+      "reagents": [
+        {
+          "id": 12938,
+          "name": "Blood of Heroes",
+          "quantity": 1
+        },
+        {
+          "id": 19943,
+          "name": "Massive Mojo",
+          "quantity": 1
+        },
+        {
+          "id": 12804,
+          "name": "Powerful Mojo",
+          "quantity": 6
+        },
+        {
+          "id": 13468,
+          "name": "Black Lotus",
+          "quantity": 1
+        }
+      ],
+      "quality": 3,
+      "icon": "inv_poison_mindnumbing",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Acquisition unconfirmed",
+      "availability": "client"
+    },
+    {
+      "id": 22732,
+      "itemId": 18253,
+      "name": "Major Rejuvenation Potion",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 1,
+      "category": "Recovery Potions",
+      "reagents": [
+        {
+          "id": 10286,
+          "name": "Heart of the Wild",
+          "quantity": 1
+        },
+        {
+          "id": 13464,
+          "name": "Golden Sansam",
+          "quantity": 4
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 4
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "quantity": 1,
+          "vendorBuy": 6000
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_47",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Recipe: Major Rejuvenation Potion",
+      "availability": "client"
+    },
+    {
+      "id": 25146,
+      "itemId": 7068,
+      "name": "Transmute: Elemental Fire",
+      "skill": 300,
+      "skillApproximate": false,
+      "quantity": 3,
+      "category": "Lesser Transmutations",
+      "reagents": [
+        {
+          "id": 7077,
+          "name": "Heart of Fire",
+          "quantity": 1
+        }
+      ],
+      "quality": 1,
+      "icon": "spell_fire_fire",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 600,
+      "source": "Recipe: Transmute Elemental Fire Thorium Brotherhood (Friendly)",
+      "availability": "observed"
+    },
+    {
+      "id": 1213571,
+      "itemId": 233977,
+      "name": "Elixir of Alacrity",
+      "skill": 315,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "quantity": 2
+        },
+        {
+          "id": 234012,
+          "name": "Hive Thistle",
+          "quantity": 2
+        },
+        {
+          "id": 234011,
+          "name": "Qiraji Stalker Venom",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_112",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 1213559,
+      "itemId": 233967,
+      "name": "Elixir of the Honey Badger",
+      "skill": 315,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "quantity": 2
+        },
+        {
+          "id": 234012,
+          "name": "Hive Thistle",
+          "quantity": 2
+        },
+        {
+          "id": 234011,
+          "name": "Qiraji Stalker Venom",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_109",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 1213565,
+      "itemId": 233969,
+      "name": "Elixir of the Ironside",
+      "skill": 315,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 13467,
+          "name": "Icecap",
+          "quantity": 2
+        },
+        {
+          "id": 234012,
+          "name": "Hive Thistle",
+          "quantity": 2
+        },
+        {
+          "id": 234011,
+          "name": "Qiraji Stalker Venom",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_108",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 1213563,
+      "itemId": 233968,
+      "name": "Elixir of the Mage-Lord",
+      "skill": 315,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "quantity": 2
+        },
+        {
+          "id": 234012,
+          "name": "Hive Thistle",
+          "quantity": 2
+        },
+        {
+          "id": 234011,
+          "name": "Qiraji Stalker Venom",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_potion_110",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 1213546,
+      "itemId": 233964,
+      "name": "Flask of Ancient Knowledge",
+      "skill": 315,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 16203,
+          "name": "Greater Eternal Essence",
+          "quantity": 1
+        },
+        {
+          "id": 234011,
+          "name": "Qiraji Stalker Venom",
+          "quantity": 1
+        },
+        {
+          "id": 13512,
+          "name": "Flask of Supreme Power",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_alchemy_endlessflask_04",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 1213552,
+      "itemId": 233962,
+      "name": "Flask of Madness",
+      "skill": 315,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 16203,
+          "name": "Greater Eternal Essence",
+          "quantity": 1
+        },
+        {
+          "id": 234010,
+          "name": "Ancient Sandworm Bile",
+          "quantity": 1
+        },
+        {
+          "id": 13513,
+          "name": "Flask of Chromatic Resistance",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_alchemy_endlessflask_06",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 1213548,
+      "itemId": 233965,
+      "name": "Flask of the Old Gods",
+      "skill": 315,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 16203,
+          "name": "Greater Eternal Essence",
+          "quantity": 1
+        },
+        {
+          "id": 234006,
+          "name": "Monstrous Silithid Chitin",
+          "quantity": 1
+        },
+        {
+          "id": 13510,
+          "name": "Flask of the Titans",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_alchemy_endlessflask_05",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 1213544,
+      "itemId": 233966,
+      "name": "Flask of Unyielding Sorrow",
+      "skill": 315,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Season of Discovery",
+      "reagents": [
+        {
+          "id": 16203,
+          "name": "Greater Eternal Essence",
+          "quantity": 1
+        },
+        {
+          "id": 234012,
+          "name": "Hive Thistle",
+          "quantity": 1
+        },
+        {
+          "id": 13511,
+          "name": "Flask of Distilled Wisdom",
+          "quantity": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "quantity": 1,
+          "vendorBuy": 500
+        }
+      ],
+      "quality": 1,
+      "icon": "inv_alchemy_endlessflask_03",
+      "isNew": false,
+      "legacy": true,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "station": "Alchemy Laboratory",
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "source": "Season of Discovery client data",
+      "availability": "legacy"
+    },
+    {
+      "id": 22430,
+      "itemId": 17967,
+      "name": "Refined Scale of Onyxia",
+      "skill": 315,
+      "skillApproximate": true,
+      "quantity": 1,
+      "category": "Reagents",
+      "reagents": [
+        {
+          "id": 15410,
+          "name": "Scale of Onyxia",
+          "quantity": 1
+        }
+      ],
+      "quality": 3,
+      "icon": "inv_misc_monsterscales_07",
+      "isNew": false,
+      "legacy": false,
+      "bindOnPickup": false,
+      "bindingKnown": true,
+      "tradeable": true,
+      "tools": [
+        "Philosopher's Stone"
+      ],
+      "cooldownSeconds": 7200,
+      "source": "Acquisition unconfirmed",
+      "availability": "client"
+    }
+  ]
+}

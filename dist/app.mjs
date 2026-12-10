@@ -22,6 +22,7 @@ const PROFESSIONS = new Map([
   ['tailoring', 'Tailoring'],
   ['blacksmithing', 'Blacksmithing'],
   ['engineering', 'Engineering'],
+  ['alchemy', 'Alchemy'],
 ]);
 const levelingPaths = new Map([...PROFESSIONS.keys()].map(id => [id, getLevelingRoutes(id)]));
 const catalogRequests = new Map();

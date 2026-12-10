@@ -4,7 +4,7 @@ Run `node serve.mjs` and open [the local ledger](http://127.0.0.1:4177/). The ap
 
 The GitHub Pages workflow publishes `dist` on every push to `main`. Set **Settings → Pages → Source** to **GitHub Actions** once. To redeploy manually, run **Deploy The Craft Ledger** from the **Actions** tab.
 
-Choose **Tailoring**, **Blacksmithing**, or **Engineering** in the top navigation. The catalogs come from the WoW: Forever game client. Use **Include legacy recipes** to see Season of Discovery entries still present in the client. The build identifier is shown below the ledger.
+Choose **Tailoring**, **Blacksmithing**, **Engineering**, or **Alchemy** in the top navigation. The catalogs come from the WoW: Forever game client. Use **Include legacy recipes** to see Season of Discovery entries still present in the client. The build identifier is shown below the ledger.
 
 Open **Leveling path** to compare three routes. **Fewer recipes** keeps the recipe list short, **Budget** compares buying and crafting intermediates after using items made along the route, and **Fastest** prioritizes fewer crafts, including preparation. The Budget shopping list and total reflect those sourcing choices and any extra trainer fee. The cards compare totals for the applied skill range using the selected pricing settings and highlight the lowest fully priced route when at least two routes have complete quotes.
 

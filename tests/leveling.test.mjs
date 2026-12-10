@@ -93,6 +93,30 @@ test('a late Engineering range budgets the spanner once and prices the bind-on-p
   assert.equal(powderOnly.materials.some(({ id }) => id === 5956 || id === 2840), false);
 });
 
+test('Alchemy reuses Fire Oil and prices the bind-on-pickup recipe at the vendor', () => {
+  const plan = route('alchemy');
+  assert.equal(plan.steps.find(({ id }) => id === 7837).recipe.quantity, 2);
+  assert.equal(plan.materials.some(({ id }) => id === 6371), false);
+
+  const range = route('alchemy', undefined, { current: 200, target: 220 });
+  const { materials } = priceLevelingPlan(range, new Map([[6057, { market: 10 }]]), 'market');
+  const recipe = materials.find(({ id }) => id === 6057);
+  assert.equal(recipe.source, 'vendor');
+  assert.equal(recipe.cost, 2_000);
+});
+
+test('a late Budget Alchemy range compares Stonescale Oil with crafting it in batches', () => {
+  const plans = budgetPlans('alchemy', { current: 265, target: 300 });
+  const buy = plans.find(plan => plan.materials.some(({ id }) => id === 13423));
+  const craft = plans.find(plan => plan.materials.some(({ id }) => id === 13422));
+  const oil = buy.materials.find(({ id }) => id === 13423);
+  const eel = craft.materials.find(({ id }) => id === 13422);
+
+  assert.equal(oil.quantity, 2 * eel.quantity);
+  assert.equal(craft.recipeFees, buy.recipeFees + 15_000);
+  assert.equal(craft.materials.find(({ id }) => id === 13478).quantity, 1);
+});
+
 test('a selected step prices its direct ingredients without unrelated materials or training', () => {
   const plan = route('tailoring');
   const step = plan.steps.find(step => step.from === 30);
@@ -130,7 +154,7 @@ test('Runecloth Shoulders can price bolts and the raw cloth for the whole range 
 });
 
 test('the alternative routes reach 300 with distinct cost and craft tradeoffs', () => {
-  for (const profession of ['tailoring', 'blacksmithing']) {
+  for (const profession of ['tailoring', 'blacksmithing', 'alchemy']) {
     const [simple, budget, fastest] = getLevelingRoutes(profession).map(path => route(profession, path));
     for (const plan of [simple, budget, fastest]) {
       assert.equal(plan.steps[0].from, 1);
@@ -141,7 +165,7 @@ test('the alternative routes reach 300 with distinct cost and craft tradeoffs', 
     if (profession === 'tailoring') {
       assert.ok(fastest.materials.some(item => item.id === 14048));
       assert.ok(budget.materials.some(item => item.id === 14498));
-    } else {
+    } else if (profession === 'blacksmithing') {
       const repeats = budget.steps.filter(step => step.alreadyLearned).map(({ id, fee, unlock }) => [id, fee, unlock]);
       assert.deepEqual(repeats, [[2668, 0, null], [9964, 0, null]]);
       assert.equal(budget.materials.find(item => item.id === 7989).quantity, 1);
