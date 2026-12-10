@@ -21,6 +21,7 @@ const PREFERENCES = 'craft-ledger:preferences';
 const PROFESSIONS = new Map([
   ['tailoring', 'Tailoring'],
   ['blacksmithing', 'Blacksmithing'],
+  ['engineering', 'Engineering'],
 ]);
 const levelingPaths = new Map([...PROFESSIONS.keys()].map(id => [id, getLevelingRoutes(id)]));
 const catalogRequests = new Map();
@@ -228,6 +229,7 @@ function includesCooldown(reagents) {
 
 function comparison(entry) {
   const { buy, craft, craftProfit } = entry;
+  const hasSaleOutput = buy.reason !== 'non-item';
   const savings = buy.cost === null || craft.cost === null ? null : buy.cost - craft.cost;
   const craftRoi = craftProfit === null || !craft.cost ? null : craftProfit / craft.cost;
   let note = '';
@@ -240,8 +242,8 @@ function comparison(entry) {
     <thead><tr><th scope="col">Per craft</th><th scope="col">Buy</th><th scope="col">Craft</th></tr></thead>
     <tbody>
       <tr><th scope="row">Materials</th><td>${money(buy.cost)}</td><td>${money(craft.cost)}</td></tr>
-      <tr><th scope="row">Net profit</th><td class="${priceColor(buy.profit)}">${money(buy.profit, true)}</td><td class="${priceColor(craftProfit)}">${money(craftProfit, true)}</td></tr>
-      <tr><th scope="row">Return on cost</th><td>${buy.roi === null ? '—' : percent.format(buy.roi)}</td><td>${craftRoi === null ? '—' : percent.format(craftRoi)}</td></tr>
+      ${hasSaleOutput ? `<tr><th scope="row">Net profit</th><td class="${priceColor(buy.profit)}">${money(buy.profit, true)}</td><td class="${priceColor(craftProfit)}">${money(craftProfit, true)}</td></tr>
+      <tr><th scope="row">Return on cost</th><td>${buy.roi === null ? '—' : percent.format(buy.roi)}</td><td>${craftRoi === null ? '—' : percent.format(craftRoi)}</td></tr>` : ''}
     </tbody>
   </table></div>${note ? `<p class="comparison-note">${note}</p>` : ''}${cooldown}`;
 }
@@ -562,12 +564,16 @@ function renderDetails(id) {
   const { recipe, buy, craft, opportunity } = entry;
   const { reason, revenue, fee, net, salePrice, saleSource, soldPerDay } = buy;
   const loading = $('status').dataset.state === 'loading';
-  const notes = [categoryOf(recipe), `Makes ${integer.format(recipe.quantity)}`];
+  const notes = [categoryOf(recipe)];
+  if (reason !== 'non-item') notes.push(`Makes ${integer.format(recipe.quantity)}`);
   if (recipe.skill != null) notes.unshift(`Skill ${recipe.skillApproximate ? '≈' : ''}${integer.format(recipe.skill)}`);
+  if (recipe.specialization) notes.push(recipe.specialization);
+  if (recipe.cooldownSeconds) notes.push(`${craftingTime(recipe.cooldownSeconds)} cooldown`);
   const warnings = [];
   if (isLegacy(recipe)) warnings.push('This recipe is flagged as legacy in the game data. Its availability in WoW: Forever is unconfirmed.');
   else if (recipe.availability === 'client') warnings.push('The game client lists this recipe. Its in-game acquisition is unconfirmed.');
-  if (reason === 'bound') warnings.push('The crafted item is bound and cannot be sold on the auction house.');
+  if (reason === 'non-item') warnings.push('This recipe modifies an existing item. The ledger estimates its material cost.');
+  else if (reason === 'bound') warnings.push('The crafted item is bound and cannot be sold on the auction house.');
   else if (reason === 'unknown-binding') warnings.push('The crafted item’s tradeability is unverified.');
   else if (!loading && !state.market) warnings.push('Auction prices are unavailable for this view.');
   else if (!loading && reason === 'missing-output') warnings.push('Forever AH has no sale price for this item under the current pricing settings.');
@@ -584,16 +590,17 @@ function renderDetails(id) {
     <div class="detail-title">${itemIcon(recipe.itemId)}<div><h2 id="recipe-title">${html(recipe.name)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
     ${warnings.map(warning => `<p class="detail-reason">${warning}</p>`).join('')}
     ${comparison(entry)}
-    <dl class="detail-list">
+    ${reason === 'non-item' ? '' : `<dl class="detail-list">
       ${detailLine(`Sale price per item${saleBasis}`, money(salePrice))}
       ${detailLine('Gross sale value', money(revenue))}
       ${detailLine(`Auction cut (${decimal.format(state.fee * 100)}%)`, money(fee))}
       ${detailLine('Net sale proceeds', money(net))}
     </dl>
-    <p class="detail-meta">Estimated sales/day ${demand}${score ? ` · Opportunity ${html(score)}` : ''}</p>
+    <p class="detail-meta">Estimated sales/day ${demand}${score ? ` · Opportunity ${html(score)}` : ''}</p>`}
     <h3 class="detail-heading">Craft materials</h3>
     ${materials ? `<ul class="material-list">${materials}</ul>` : '<p class="muted">No item reagents listed in the game data.</p>'}
     ${recipe.station ? `<p class="detail-meta">Crafting station · ${html(recipe.station)}</p>` : ''}
+    ${recipe.tools?.length ? `<p class="detail-meta">Required tools · ${html(recipe.tools.join(', '))}</p>` : ''}
     <p class="detail-foot">Craft estimates assume you know the recipe and can use its station and cooldown. Available stacks can affect purchase costs. Estimated sales/day can include cancelled listings.</p>`);
   return true;
 }
@@ -621,7 +628,7 @@ async function loadMarket(force = false) {
       const extraItemIds = levelingPaths.get(id).flatMap(path => [
         ...(path.tools ?? []),
         ...path.steps.flatMap(step => step.unlock?.items ?? []),
-      ].map(item => item.id));
+      ].filter(item => !item.vendorOnly).map(item => item.id));
       return { recipes, extraItemIds };
     }));
     const available = catalogs.flatMap(catalog => catalog.status === 'fulfilled' ? [catalog.value] : []);

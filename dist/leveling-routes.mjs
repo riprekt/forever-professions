@@ -6,6 +6,18 @@ function auctionRecipe(id, name, slug) {
   };
 }
 
+const thoriumWidget = {
+  source: 'Vendor · Sovik or Gearcutter Cogspinner',
+  link: 'https://www.wowhead.com/forever/item=16042/schematic-thorium-widget',
+  items: [{ id: 16042, name: 'Schematic: Thorium Widget', quantity: 1, vendorBuy: 12_000 }],
+};
+const thoriumTube = {
+  source: 'Vendor · Xizzer Fizzbolt',
+  link: 'https://www.wowhead.com/forever/item=16047/schematic-thorium-tube',
+  items: [{ id: 16047, name: 'Schematic: Thorium Tube', quantity: 1, vendorBuy: 16_000, vendorOnly: true }],
+};
+const thoriumShells = auctionRecipe(16051, 'Schematic: Thorium Shells', 'schematic-thorium-shells');
+
 export const LEVELING_PATHS = {
   tailoring: {
     trainers: 'https://www.wow-professions.com/forever/tailoring-trainers',
@@ -59,6 +71,34 @@ export const LEVELING_PATHS = {
         id: 16662, to: 300, yellow: 295, gray: 315,
         unlock: auctionRecipe(12704, 'Plans: Thorium Leggings', 'plans-thorium-leggings'),
       },
+    ],
+  },
+  engineering: {
+    trainers: 'https://www.wow-professions.com/forever/engineering-trainers',
+    note: 'Keep the tools and parts you make. Buy the bind-on-pickup Thorium Tube schematic on your engineer. Training estimates use base prices.',
+    tools: [
+      { id: 5956, name: 'Blacksmith Hammer', quantity: 1, vendorBuy: 18, requiredTool: true },
+      { id: 6219, name: 'Arclight Spanner', quantity: 1, recipeId: 7430, requiredTool: true },
+    ],
+    steps: [
+      { id: 3918, to: 30, yellow: 20, gray: 40, prep: true },
+      { id: 3922, to: 50, yellow: 45, gray: 60, fee: 115, prep: true },
+      { id: 7430, to: 51, yellow: 70, gray: 90, fee: 150 },
+      { id: 3923, to: 75, yellow: 60, gray: 90, fee: 130 },
+      { id: 3929, to: 90, yellow: 85, gray: 95, fee: 250, prep: true },
+      { id: 3973, to: 105, yellow: 110, gray: 140, fee: 300 },
+      { id: 3938, to: 125, yellow: 105, gray: 155, fee: 450 },
+      { id: 3942, to: 145, yellow: 125, gray: 175, fee: 500 },
+      { id: 3953, to: 175, yellow: 145, gray: 195, fee: 600 },
+      { id: 12590, to: 176, yellow: 175, gray: 215, fee: 1_000 },
+      { id: 12585, to: 195, yellow: 175, gray: 195, fee: 1_000, prep: true },
+      { id: 12589, to: 200, yellow: 195, gray: 235, fee: 1_300 },
+      { id: 12591, to: 215, yellow: 200, gray: 240, fee: 1_500, prep: true },
+      { id: 12599, to: 238, yellow: 215, gray: 255, fee: 1_800, prep: true },
+      { id: 12619, to: 250, yellow: 235, gray: 275, fee: 2_400 },
+      { id: 19788, to: 260, yellow: 250, gray: 260, fee: 4_000, prep: true },
+      { id: 19791, to: 285, yellow: 280, gray: 300, unlock: thoriumWidget },
+      { id: 19795, to: 300, yellow: 295, gray: 315, unlock: thoriumTube },
     ],
   },
 };
@@ -142,6 +182,55 @@ const alternatives = {
             id: 16725, to: 300, yellow: 300, gray: 320,
             unlock: auctionRecipe(12713, 'Plans: Radiant Leggings', 'plans-radiant-leggings'),
           },
+        ],
+      },
+    },
+  },
+  engineering: {
+    budget: {
+      note: 'The shopping list compares buying and crafting parts. This route uses the Thorium Shells schematic from the auction house. Training estimates use base prices.',
+      changes: {
+        3929: [
+          { to: 93 },
+          { id: 3931, to: 97, yellow: 90, gray: 105, fee: 250 },
+        ],
+        3942: [
+          { id: 3945, to: 135, yellow: 125, gray: 145, fee: 500, prep: true },
+          { to: 145 },
+        ],
+        3953: [
+          { to: 160 },
+          { id: 3955, to: 175, yellow: 175, gray: 200, fee: 750 },
+        ],
+        19795: [{ id: 19800, to: 300, yellow: 305, gray: 325, unlock: thoriumShells }],
+      },
+    },
+    fastest: {
+      buyIntermediates: true,
+      note: 'Buy any extra parts to cut preparation time. Buy the bind-on-pickup Thorium Tube schematic on your engineer. Training estimates use base prices.',
+      changes: {
+        3929: [
+          { to: 85 },
+          { id: 3931, to: 90, yellow: 90, gray: 105, fee: 250 },
+        ],
+        3938: [
+          { to: 110 },
+          { id: 3978, to: 135, yellow: 135, gray: 160, fee: 475 },
+        ],
+        3953: [
+          { to: 155 },
+          { id: 3955, to: 175, yellow: 175, gray: 200, fee: 750 },
+        ],
+        12585: [{ id: 3962, to: 195, yellow: 175, gray: 215, fee: 1_000 }],
+        12591: [
+          { to: 205 },
+          { id: 12595, to: 225, yellow: 225, gray: 245, fee: 1_600 },
+        ],
+        19788: [{ id: 12621, to: 260, yellow: 245, gray: 285, fee: 2_800 }],
+        19791: [{ to: 280 }],
+        19795: [
+          { to: 285 },
+          { id: 19800, to: 300, yellow: 305, gray: 325, unlock: thoriumShells },
         ],
       },
     },

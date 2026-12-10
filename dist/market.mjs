@@ -89,10 +89,14 @@ function isBound(recipe) {
   return recipe.bindOnPickup === true || (recipe.bindingKnown !== false && (recipe.tradeable === false || recipe.tradable === false));
 }
 
+function hasItemOutput(recipe) {
+  return Number.isSafeInteger(recipe.itemId) && recipe.itemId > 0;
+}
+
 function itemIds({ recipes, extraItemIds = [] }) {
   const ids = new Set(extraItemIds);
   for (const recipe of recipes) {
-    if (Number.isSafeInteger(recipe.itemId) && recipe.itemId > 0 && recipe.bindingKnown !== false && !isBound(recipe)) {
+    if (hasItemOutput(recipe) && recipe.bindingKnown !== false && !isBound(recipe)) {
       ids.add(recipe.itemId);
     }
     for (const reagent of recipe.reagents) {
@@ -201,8 +205,8 @@ function auctionQuote(quote, basis) {
   return { unitCost: null, source: null };
 }
 
-export function priceReagent({ id, name, quantity, vendorBuy }, quotes, basis) {
-  const auction = auctionQuote(quotes?.get(id), basis);
+export function priceReagent({ id, name, quantity, vendorBuy, vendorOnly }, quotes, basis) {
+  const auction = auctionQuote(vendorOnly ? undefined : quotes?.get(id), basis);
   const vendor = price(vendorBuy);
   const useVendor = vendor !== null && (auction.unitCost === null || vendor < auction.unitCost);
   const unitCost = useVendor ? vendor : auction.unitCost;
@@ -217,7 +221,8 @@ export function getEconomics(recipe, quotes, { fee = 0.05, basis = 'market' } = 
   const cost = missingReagents.length ? null : reagents.reduce((sum, reagent) => sum + reagent.cost, 0);
   const bound = isBound(recipe);
   const unknownBinding = recipe.bindingKnown === false;
-  const output = bound || unknownBinding ? null : quotes?.get(recipe.itemId);
+  const nonItem = !hasItemOutput(recipe);
+  const output = nonItem || bound || unknownBinding ? null : quotes?.get(recipe.itemId);
   const { unitCost: salePrice, source: saleSource } = auctionQuote(output, basis);
   const revenue = salePrice === null ? null : Math.round(salePrice * recipe.quantity);
   const feeBasisPoints = Math.round(fee * 10_000);
@@ -227,7 +232,8 @@ export function getEconomics(recipe, quotes, { fee = 0.05, basis = 'market' } = 
   const roi = profit === null || cost === 0 ? null : profit / cost;
 
   let reason = null;
-  if (bound) reason = 'bound';
+  if (nonItem) reason = 'non-item';
+  else if (bound) reason = 'bound';
   else if (unknownBinding) reason = 'unknown-binding';
   else if (salePrice === null) reason = 'missing-output';
   else if (cost === null) reason = 'missing-reagents';

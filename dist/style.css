@@ -46,6 +46,7 @@ p, h1, h2, h3, dl, dd { margin: 0; }
 .profession { position: relative; isolation: isolate; overflow: hidden; min-height: 236px; display: flex; align-items: center; margin-top: 30px; border: 1px solid #4b3b48; border-radius: 14px; background: #221923; }
 .profession::before { position: absolute; content: ''; z-index: -2; inset: 0; background: url('./assets/tailoring.jpg') right 52% / cover no-repeat; }
 .profession[data-profession='blacksmithing']::before { background-image: url('./assets/blacksmithing.jpg'); }
+.profession[data-profession='engineering']::before { background-image: url('./assets/engineering.jpg'); }
 .profession::after { position: absolute; content: ''; z-index: -1; inset: 0; background: linear-gradient(90deg, #211824 0%, #211824ed 23%, #2118249c 49%, #1c151e21 78%), linear-gradient(0deg,#18121b4d,transparent 45%); }
 .profession-content { padding: 2rem clamp(1.5rem, 3.8vw, 3.5rem); animation: arrive .48s ease-out both; }
 .eyebrow { display: flex; align-items: center; gap: .65rem; color: var(--gold); font-size: .78rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
@@ -315,7 +316,7 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
 @media (max-width: 560px) {
   .topbar-inner { height: auto; min-height: 59px; flex-wrap: wrap; gap: 0 1rem; padding-top: .75rem; }
   .site-nav { order: 1; width: 100%; min-height: 2.5rem; }
-  .profession[data-profession='blacksmithing'] h1 { font-size: clamp(2rem, 8.6vw, 3.35rem); }
+  .profession:is([data-profession='blacksmithing'], [data-profession='engineering']) h1 { font-size: clamp(2rem, 8.6vw, 3.35rem); }
   .brand { font-size: 1.17rem; }
   .source-link { font-size: .76rem; }
   .site-nav a { font-size: .8rem; }
@@ -354,6 +355,8 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
 @media (max-width: 360px) {
   .shell { width: calc(100% - 24px); }
   .topbar-inner { gap: .65rem; }
+  .site-nav { gap: .35rem; }
+  .site-nav a { padding-inline: .3rem; }
   .source-link { display: none; }
   .summary > div { padding-inline: .65rem; }
   .comparison th, .comparison td { padding-inline: .4rem; }

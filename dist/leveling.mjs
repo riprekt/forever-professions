@@ -33,11 +33,25 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
   const stock = new Map();
   const prepRecipes = new Map();
   const preparing = new Set();
+  const equipped = new Set();
   const learned = new Set();
   const usedRecipes = new Set();
   const steps = [];
+  const tools = path.tools ?? [];
   let routeSkill = 1;
   let recipeFees = 0;
+
+  function prepareTools(recipe, preparations, skill) {
+    for (const tool of tools) {
+      if (equipped.has(tool.id) || (stock.get(tool.id) ?? 0) >= tool.quantity ||
+          (tool.requiredStation && recipe.station !== tool.requiredStation) ||
+          (tool.requiredTool && !recipe.tools?.includes(tool.name))) continue;
+
+      if (tool.recipeId) take(tool, tool.quantity, preparations, skill);
+      else addMaterial(shopping, tool, tool.quantity);
+      equipped.add(tool.id);
+    }
+  }
 
   function take(item, quantity, preparations, skill) {
     const available = stock.get(item.id) ?? 0;
@@ -59,6 +73,7 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
 
     const crafts = Math.ceil(missing / prep.quantity);
     preparing.add(item.id);
+    prepareTools(prep, preparations, skill);
     for (const reagent of prep.reagents) take(reagent, reagent.quantity * crafts, preparations, skill);
     preparing.delete(item.id);
     const produced = prep.quantity * crafts;
@@ -71,6 +86,14 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
       quantity: produced + (previous?.quantity ?? 0),
       training: previous?.training ?? training,
     });
+  }
+
+  for (const { id, recipeId } of tools) {
+    if (!recipeId) continue;
+    const step = path.steps.find(step => step.id === recipeId);
+    const recipe = recipesById.get(recipeId);
+    if (!step || !recipe || recipe.itemId !== id) throw new Error(`Invalid leveling tool recipe ${recipeId}.`);
+    prepRecipes.set(id, { recipe, fee: step.fee });
   }
 
   for (const { id, fee } of path.optionalPrep ?? []) {
@@ -105,6 +128,7 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
       const fee = alreadyLearned ? 0 : (step.fee ?? 0);
       for (const item of unlock?.items ?? []) addMaterial(shopping, item, item.quantity);
       for (const item of materials) take(item, item.quantity, preparations, from);
+      prepareTools(recipe, preparations, from);
       stock.set(recipe.itemId, (stock.get(recipe.itemId) ?? 0) + recipe.quantity * crafts);
       recipeFees += fee;
       learned.add(id);
@@ -117,11 +141,6 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
   }
 
   if (routeSkill !== 300) throw new Error('The leveling path must reach skill 300.');
-  for (const item of path.tools ?? []) {
-    if (steps.some(step => !item.requiredStation || step.recipe.station === item.requiredStation)) {
-      addMaterial(shopping, item, item.quantity);
-    }
-  }
 
   return {
     steps,

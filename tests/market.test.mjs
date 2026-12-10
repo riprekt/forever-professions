@@ -19,6 +19,22 @@ function openMarket() {
   return import(url.href);
 }
 
+test('a recipe that applies an effect has a reagent cost and no auction output', async () => {
+  const { getEconomics } = await openMarket();
+  const quotes = new Map([
+    [0, { market: 500, soldPerDay: 15 }],
+    [1, { market: 20 }],
+  ]);
+  for (const itemId of [0, null]) {
+    const result = getEconomics({ itemId, reagents: [{ id: 1, quantity: 2 }] }, quotes);
+    assert.equal(result.cost, 40);
+    assert.equal(result.salePrice, null);
+    assert.equal(result.soldPerDay, null);
+    assert.equal(result.profit, null);
+    assert.equal(result.reason, 'non-item');
+  }
+});
+
 function mockEnvironment(t) {
   const storage = new Map();
   const storageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');

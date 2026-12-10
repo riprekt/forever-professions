@@ -59,6 +59,40 @@ test('Blacksmithing prices the four plans, materials, hammer and training', () =
   assert.equal(partial.knownCost, lowest.total - 100);
 });
 
+test('Engineering routes reach 300, keep their tools, and use distinct schematics', () => {
+  const [simple, budget, fastest] = getLevelingRoutes('engineering').map(path => route('engineering', path));
+  for (const plan of [simple, budget, fastest]) {
+    assert.equal(plan.steps[0].from, 1);
+    assert.equal(plan.steps.at(-1).to, 300);
+    assert.equal(plan.steps.find(({ id }) => id === 7430).crafts, 1);
+    assert.equal(plan.steps.find(({ id }) => id === 12590).crafts, 1);
+    assert.equal(plan.materials.find(({ id }) => id === 5956).quantity, 1);
+    assert.equal(plan.materials.find(({ id }) => id === 16042).quantity, 1);
+    assert.equal(plan.materials.some(({ id }) => id === 6219), false);
+    assert.equal(plan.steps.flatMap(step => step.preparations).some(({ id }) => id === 6219), false);
+  }
+  assert.ok(simple.recipeCount < Math.min(budget.recipeCount, fastest.recipeCount));
+  assert.ok(fastest.craftCount < Math.min(simple.craftCount, budget.craftCount));
+  assert.equal(simple.steps.at(-1).unlock.items[0].id, 16047);
+  assert.equal(budget.steps.at(-1).unlock.items[0].id, 16051);
+  assert.equal(budget.materials.some(({ id }) => id === 15992), false);
+});
+
+test('a late Engineering range budgets the spanner once and prices the bind-on-pickup schematic at the vendor', () => {
+  const plan = route('engineering', undefined, { current: 275, target: 300 });
+  const preparations = plan.steps.flatMap(step => step.preparations);
+  assert.deepEqual(preparations.map(({ id, quantity }) => [id, quantity]), [[6219, 1]]);
+  assert.equal(plan.materials.find(({ id }) => id === 2840).quantity, 6);
+  assert.equal(plan.materials.find(({ id }) => id === 5956).quantity, 1);
+  const { materials } = priceLevelingPlan(plan, new Map([[16047, { market: 10 }]]), 'market');
+  const schematic = materials.find(({ id }) => id === 16047);
+  assert.equal(schematic.source, 'vendor');
+  assert.equal(schematic.cost, 16_000);
+
+  const powderOnly = route('engineering', undefined, { current: 250, target: 260 });
+  assert.equal(powderOnly.materials.some(({ id }) => id === 5956 || id === 2840), false);
+});
+
 test('a selected step prices its direct ingredients without unrelated materials or training', () => {
   const plan = route('tailoring');
   const step = plan.steps.find(step => step.from === 30);
