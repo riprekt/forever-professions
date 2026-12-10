@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import itemIconFiles from '../dist/item-icons.mjs';
 import { buildLevelingPlan, buildLevelingPlans, chooseLevelingPlan, isLevelingRange, priceLevelingPlan } from '../dist/leveling.mjs';
 import { getLevelingRoutes, LEVELING_PATHS } from '../dist/leveling-routes.mjs';
 import { createMaterialPlanner } from '../dist/materials.mjs';
@@ -19,6 +20,16 @@ function budgetPlans(profession, range) {
 function completeQuotes(plans) {
   return new Map(plans.flatMap(plan => plan.materials.map(({ id }) => [id, { market: 100, lowest: 100 }])));
 }
+
+test('purchased recipe items have icons in every leveling route', () => {
+  for (const profession of Object.keys(LEVELING_PATHS)) {
+    for (const { steps } of getLevelingRoutes(profession)) {
+      for (const { id, name } of steps.flatMap(step => step.unlock?.items ?? [])) {
+        assert.ok(itemIconFiles[id] > 0, `Missing icon for ${name} (${id})`);
+      }
+    }
+  }
+});
 
 test('Tailoring reuses its own bolts and budgets raw cloth for the shortfall', () => {
   const plan = route('tailoring');
