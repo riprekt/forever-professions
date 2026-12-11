@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import itemIconFiles from '../dist/item-icons.mjs';
-import { buildLevelingPlan, buildLevelingPlans, chooseLevelingPlan, estimateLevelingVendorSales, isLevelingRange, priceLevelingPlan } from '../dist/leveling.mjs';
+import { buildLevelingPlan, buildLevelingPlans, chooseLevelingPlan, estimateLevelingVendorSales, isLevelingRange, priceLevelingCraft, priceLevelingPlan } from '../dist/leveling.mjs';
 import { getLevelingRoutes, LEVELING_PATHS } from '../dist/leveling-routes.mjs';
 import { createMaterialPlanner } from '../dist/materials.mjs';
 import { VENDOR_SELL_PRICES } from '../dist/vendor-prices.mjs';
@@ -185,6 +185,29 @@ test('a selected step uses inventory to price purchases and reduce intermediate 
   assert.equal(fullOil.crafts[0].batches, 5);
   assert.equal(fireOil.crafts[0].batches, 2);
   assert.equal(craft.cost, 248);
+});
+
+test('a selected step shares raw inventory across direct and nested crafting ingredients', () => {
+  const { recipes } = JSON.parse(readFileSync(new URL('../dist/engineering.json', import.meta.url)));
+  const budget = getLevelingRoutes('engineering').find(({ key }) => key === 'budget');
+  const { steps: [step] } = buildLevelingPlan(budget, recipes, { current: 160, target: 175 });
+  const quotes = new Map([[2841, { market: 2 }], [2319, { market: 3 }], [2838, { market: 4 }]]);
+  const planner = createMaterialPlanner(recipes, quotes);
+  const estimate = wool => {
+    const inventory = { 2592: wool };
+    const { materials } = priceLevelingPlan(step, quotes, 'market', inventory);
+    return priceLevelingCraft(step, materials, inventory, planner);
+  };
+  const nestedWool = plan => plan.reagents.flatMap(reagent => reagent.crafts.flatMap(craft => craft.reagents))
+    .filter(({ id }) => id === 2592).map(({ need, cost }) => [need, cost]);
+
+  const partial = estimate(50);
+  assert.deepEqual(nestedWool(partial), [[0, 0], [10, null]]);
+  assert.equal(partial.cost, null);
+
+  const covered = estimate(60);
+  assert.deepEqual(nestedWool(covered), [[0, 0], [0, 0]]);
+  assert.equal(covered.cost, 285);
 });
 
 test('Runecloth Shoulders can price bolts and the raw cloth for the whole range independently', () => {

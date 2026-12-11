@@ -1,5 +1,5 @@
 import itemIconFiles from './item-icons.mjs';
-import { buildLevelingPlans, chooseLevelingPlan, estimateLevelingVendorSales, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingPlan } from './leveling.mjs';
+import { buildLevelingPlans, chooseLevelingPlan, estimateLevelingVendorSales, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingCraft, priceLevelingPlan } from './leveling.mjs';
 import { getLevelingRoutes, LEVELING_PATHS } from './leveling-routes.mjs';
 import { AUCTION_HOUSE_KEY, getEconomics, getMarket, getMarketHistory, MARKET_TTL } from './market.mjs';
 import { getMarginHistory } from './margins.mjs';
@@ -477,9 +477,17 @@ function selectLevelingStep(step) {
   renderLevelingPrices();
 }
 
+function levelingHaveField({ id, name }, craftKey) {
+  const inventory = preferences.levelingInventory?.[profession];
+  return `<label class="leveling-have">
+    <span class="leveling-stock-label" aria-hidden="true">Have</span>
+    <input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${html(inventory?.[id] ?? '')}"
+      data-leveling-have="${id}" ${craftKey ? `data-leveling-craft-have="${html(craftKey)}"` : ''} aria-label="Have ${html(name)}">
+  </label>`;
+}
+
 function renderLevelingShopping({ materials }) {
   const selected = state.levelingStep;
-  const inventory = preferences.levelingInventory?.[profession];
   const shopping = $('leveling-shopping');
   const focusedItem = document.activeElement?.dataset.levelingHave;
   $('leveling-shopping-columns').hidden = !materials.length;
@@ -490,12 +498,8 @@ function renderLevelingShopping({ materials }) {
   shopping.innerHTML = [...materials].sort((a, b) => byName.compare(a.name, b.name)).map(item =>
     `<li>
       <span class="leveling-item">${itemIcon(item.id)}<span>${reagentLabel(item)}</span></span>
-      <label class="leveling-have">
-        <span class="leveling-mobile-column" aria-hidden="true">Have</span>
-        <input type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="${html(inventory?.[item.id] ?? '')}"
-          data-leveling-have="${item.id}" aria-label="Have ${html(item.name)}">
-      </label>
-      <span class="leveling-need"><span class="sr-only">Need </span><span class="leveling-mobile-column" aria-hidden="true">Need</span><span id="leveling-need-${item.id}"></span></span>
+      ${levelingHaveField(item)}
+      <span class="leveling-need"><span class="sr-only">Need </span><span class="leveling-stock-label" aria-hidden="true">Need</span><span id="leveling-need-${item.id}"></span></span>
       <span class="leveling-item-price" id="leveling-price-${item.id}"></span>
       ${selected ? `<div class="leveling-craft-details" id="leveling-craft-${item.id}" hidden></div>` : ''}
     </li>`).join('') || '<li class="leveling-empty">No materials needed.</li>';
@@ -560,10 +564,11 @@ function renderLevelingPrices(planMaterials) {
     $('leveling-net-cost').innerHTML = money(netCost);
   }
   const craft = selected
-    ? (planMaterials ?? createMaterialPlanner(state.catalog.recipes, quotes, { basis: state.basis }))(
-      selected.recipe, selected.crafts, new Map(materials.map(({ id, quantity }) => [id, quantity])))
+    ? priceLevelingCraft(selected, materials, inventory,
+      planMaterials ?? createMaterialPlanner(state.catalog.recipes, quotes, { basis: state.basis }))
     : null;
   const canCraft = Boolean(craft?.usedCrafting);
+  $('leveling-copy').textContent = canCraft ? 'Copy remaining buy list' : 'Copy remaining list';
   $('leveling-craft-budget').hidden = !canCraft;
   $('leveling-craft-cost').innerHTML = money(craft?.cost);
   const costLabel = selected ? (canCraft ? 'Buy remaining materials' : 'Est. remaining cost') : 'Est. raw cost';
@@ -632,10 +637,23 @@ function renderCraftDetails(container, contents) {
   const expanded = new Set([...container.querySelectorAll('details[open]')].map(step => step.dataset.step));
   const focused = container.contains(document.activeElement) ? document.activeElement : null;
   const focusedStep = focused?.closest('summary')?.parentElement.dataset.step;
+  const drafts = [...container.querySelectorAll('[data-leveling-craft-have]')].filter(input =>
+    input === focused || input.hasAttribute('aria-invalid'));
   container.innerHTML = contents;
   for (const step of container.querySelectorAll('details[data-step]')) {
     step.open = expanded.has(step.dataset.step);
     if (step.dataset.step === focusedStep) step.querySelector('summary').focus({ preventScroll: true });
+  }
+  for (const draft of drafts) {
+    const key = CSS.escape(draft.dataset.levelingCraftHave);
+    const input = container.querySelector(`[data-leveling-craft-have="${key}"]`);
+    if (!input) continue;
+    input.value = draft.value;
+    if (draft.hasAttribute('aria-invalid')) input.setAttribute('aria-invalid', 'true');
+    if (draft === focused) {
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(draft.selectionStart, draft.selectionEnd, draft.selectionDirection);
+    }
   }
   if (focused?.id === 'margin-strategy') container.querySelector('#margin-strategy')?.focus({ preventScroll: true });
 }
@@ -646,8 +664,17 @@ function craftStep(step, key) {
   if (step.skill != null) requirements.push(`Skill ${integer.format(step.skill)}`);
   if (step.station) requirements.push(step.station);
   if (step.cooldownSeconds) requirements.push(`${craftingTime(step.cooldownSeconds)} cooldown per craft`);
-  const inputs = step.reagents.map(reagent => `<li><div class="craft-input">${itemIcon(reagent.id)}<div>${reagentLabel(reagent)} · ${money(reagent.cost)}
-    <small>${html(materialSourcing(reagent))}</small></div></div>${craftSteps(reagent, `${key}.`)}</li>`).join('');
+  const inputs = step.reagents.map(reagent => {
+    const { need } = reagent;
+    const editable = need !== undefined;
+    const source = editable ? (need === 0 ? 'On hand' : SOURCE_NAMES[reagent.buySource] ?? 'Unpriced') : materialSourcing(reagent);
+    const material = `<div class="craft-input">${itemIcon(reagent.id)}<div>${reagentLabel(reagent)} · ${money(reagent.cost)}
+      <small>${html(source)}</small></div></div>`;
+    return editable
+      ? `<li class="leveling-craft-stock">${material}${levelingHaveField(reagent, `${key}.${reagent.id}`)}
+        <span class="leveling-need"><span class="leveling-stock-label">Need</span> ${integer.format(need)}</span></li>`
+      : `<li>${material}${craftSteps(reagent, `${key}.`)}</li>`;
+  }).join('');
   return `<div class="craft-step"><details data-step="${html(key)}"><summary>Make ${integer.format(step.quantity)} ${html(step.name)} · ${money(step.cost)}</summary>
     ${inputs ? `<ul>${inputs}</ul>` : ''}</details>
     ${requirements.length ? `<p>${html(requirements.join(' · '))}</p>` : ''}</div>`;
@@ -934,21 +961,28 @@ $('rows').addEventListener('click', event => {
 });
 $('leveling-content').addEventListener('input', ({ target: input }) => {
   if (!input.matches('[data-leveling-have]')) return;
-  const quantity = input.value === '' ? 0 : input.valueAsNumber;
+  const quantity = Number(input.value);
   const valid = input.validity.valid && Number.isSafeInteger(quantity);
-  if (valid) input.removeAttribute('aria-invalid');
-  else input.setAttribute('aria-invalid', 'true');
+  if (valid) {
+    input.removeAttribute('aria-invalid');
+    const id = input.dataset.levelingHave;
+    const inventory = ((preferences.levelingInventory ??= {})[profession] ??= {});
+    if (quantity > 0) inventory[id] = quantity;
+    else delete inventory[id];
+    for (const other of $('leveling-shopping').querySelectorAll(`[data-leveling-have="${id}"]`)) {
+      if (other === input) continue;
+      other.value = quantity > 0 ? String(quantity) : '';
+      other.removeAttribute('aria-invalid');
+    }
+    savePreferences();
+    renderLevelingPrices();
+  } else {
+    input.setAttribute('aria-invalid', 'true');
+  }
   const invalid = $('leveling-shopping').querySelector('[aria-invalid="true"]');
   $('leveling-copy').disabled = Boolean(invalid);
   $('leveling-copy-status').textContent = invalid ? 'Enter a whole quantity of 0 or more.' : '';
   $('leveling-copy-text').hidden = true;
-  if (!valid) return;
-
-  const inventory = ((preferences.levelingInventory ??= {})[profession] ??= {});
-  if (quantity > 0) inventory[input.dataset.levelingHave] = quantity;
-  else delete inventory[input.dataset.levelingHave];
-  savePreferences();
-  renderLevelingPrices();
 });
 $('leveling-content').addEventListener('click', event => {
   const control = event.target.closest('button, a');

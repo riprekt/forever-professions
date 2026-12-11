@@ -199,6 +199,44 @@ export function priceLevelingPlan({ materials: list, rankFees = 0, recipeFees = 
   return { materials, missing, knownCost, total: missing ? null : knownCost };
 }
 
+function totalCraftCost(lines) {
+  return lines.some(line => line.cost === null) ? null : lines.reduce((total, line) => total + line.cost, 0);
+}
+
+export function priceLevelingCraft(step, materials, inventory, planner) {
+  const remaining = new Map(materials.map(({ id, quantity }) => [id, quantity]));
+  const plan = planner(step.recipe, step.crafts, remaining);
+  const stock = { ...inventory };
+
+  // The direct list already used some stock. Share what remains across all preparation recipes.
+  for (const { id, quantity } of step.materials) {
+    const used = quantity - remaining.get(id);
+    if (used > 0) stock[id] -= used;
+  }
+
+  function priceReagentLine(reagent, direct = false) {
+    if (reagent.crafts.length) {
+      const crafts = reagent.crafts.map(craft => {
+        const reagents = craft.reagents.map(input => priceReagentLine(input));
+        return { ...craft, reagents, cost: totalCraftCost(reagents) };
+      });
+      const cost = totalCraftCost(crafts);
+      return { ...reagent, crafts, cost, unitCost: cost === null ? null : cost / reagent.quantity };
+    }
+    if (direct || reagent.blockedByCycle) return reagent;
+
+    const have = stock[reagent.id];
+    const used = Number.isSafeInteger(have) && have > 0 ? Math.min(have, reagent.quantity) : 0;
+    if (used) stock[reagent.id] -= used;
+    const need = reagent.quantity - used;
+    const cost = need === 0 ? 0 : reagent.buyUnitCost === null ? null : need * reagent.buyUnitCost;
+    return { ...reagent, need, cost, buyQuantity: cost === null ? 0 : need };
+  }
+
+  const reagents = plan.reagents.map(reagent => priceReagentLine(reagent, true));
+  return { ...plan, reagents, cost: totalCraftCost(reagents), missingReagents: reagents.filter(line => line.cost === null) };
+}
+
 export function chooseLevelingPlan(plans, quotes, basis) {
   let best;
   for (const plan of plans) {
