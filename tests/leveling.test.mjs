@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import itemIconFiles from '../dist/item-icons.mjs';
-import { buildLevelingPlan, buildLevelingPlans, chooseLevelingPlan, isLevelingRange, priceLevelingPlan } from '../dist/leveling.mjs';
+import { buildLevelingPlan, buildLevelingPlans, chooseLevelingPlan, chooseVendorLevelingPlan, isLevelingRange, priceLevelingPlan } from '../dist/leveling.mjs';
 import { getLevelingRoutes, LEVELING_PATHS } from '../dist/leveling-routes.mjs';
 import { createMaterialPlanner } from '../dist/materials.mjs';
+import { VENDOR_SELL_PRICES } from '../dist/vendor-prices.mjs';
 
 function route(profession, path = LEVELING_PATHS[profession], range) {
   const { recipes } = JSON.parse(readFileSync(new URL(`../dist/${profession}.json`, import.meta.url)));
@@ -307,6 +308,71 @@ test('a range credits only crafts inside it and trains skipped intermediate reci
   assert.equal(later.steps[0].preparations[0].quantity, 15);
   assert.equal(later.steps[0].preparations[0].training.fee, 10_000);
   assert.equal(later.recipeFees, 20_000);
+});
+
+test('vendor proceeds count only the crafted outputs left after the requested range', () => {
+  const [simple, , fastest] = getLevelingRoutes('tailoring');
+  const across = { current: 205, target: 220 };
+  const simplePlan = route('tailoring', simple, across);
+  const fastPlan = route('tailoring', fastest, across);
+  const laterPlan = route('tailoring', simple, { current: 215, target: 220 });
+  const vendorPrices = { 13856: 20, 14048: 1_000 };
+
+  assert.equal(simplePlan.vendorStock.get(14048), 2);
+  assert.equal(fastPlan.vendorStock.get(14048), undefined);
+  assert.equal(laterPlan.vendorStock.get(14048), undefined);
+  const best = chooseVendorLevelingPlan([fastPlan, simplePlan], vendorPrices);
+  assert.equal(best.plan, simplePlan);
+  assert.deepEqual(best.sale, { total: 2_100, knownTotal: 2_100, missing: 0 });
+  assert.equal(best.comparisonIncomplete, false);
+
+  const engineering = route('engineering');
+  assert.equal(engineering.vendorStock.has(6219), false);
+  const laterEngineering = route('engineering', undefined, { current: 275, target: 300 });
+  assert.equal(laterEngineering.vendorStock.has(6219), false);
+});
+
+test('vendor proceeds include batch yields and distinguish zero prices from missing prices', () => {
+  const oil = route('alchemy', undefined, { current: 130, target: 133 });
+  assert.equal(oil.vendorStock.get(6371), 6);
+  assert.deepEqual(chooseVendorLevelingPlan([oil], { 6371: 25 }).sale,
+    { total: 150, knownTotal: 150, missing: 0 });
+  assert.deepEqual(chooseVendorLevelingPlan([oil], { 6371: 0 }).sale,
+    { total: 0, knownTotal: 0, missing: 0 });
+
+  const unknown = chooseVendorLevelingPlan([oil], {});
+  assert.deepEqual(unknown.sale, { total: null, knownTotal: 0, missing: 1 });
+  assert.equal(unknown.comparisonIncomplete, true);
+});
+
+test('vendor route ties favor price coverage and then fewer crafts', () => {
+  const partial = { vendorStock: new Map([[1, 2], [2, 1]]), craftCount: 2 };
+  const priced = { vendorStock: new Map([[1, 2]]), craftCount: 4 };
+  const faster = { vendorStock: new Map([[1, 2]]), craftCount: 3 };
+  const best = chooseVendorLevelingPlan([partial, priced, faster], { 1: 100 });
+
+  assert.equal(best.plan, faster);
+  assert.equal(best.sale.total, 200);
+  assert.equal(best.comparisonIncomplete, true);
+});
+
+test('all curated leveling paths have vendor prices for their crafted outputs', () => {
+  for (const profession of Object.keys(LEVELING_PATHS)) {
+    const { recipes } = JSON.parse(readFileSync(new URL(`../dist/${profession}.json`, import.meta.url)));
+    const outputIds = new Map(recipes.map(({ id, itemId }) => [id, itemId]));
+    const paths = getLevelingRoutes(profession);
+    for (const path of paths) {
+      for (const { id } of [...path.steps, ...(path.optionalPrep ?? [])]) {
+        const price = VENDOR_SELL_PRICES[outputIds.get(id)];
+        assert.ok(Number.isSafeInteger(price) && price >= 0, `Missing vendor price for ${profession} recipe ${id}`);
+      }
+    }
+    const plans = paths.flatMap(path => buildLevelingPlans(path, recipes));
+    const best = chooseVendorLevelingPlan(plans);
+    assert.equal(best.comparisonIncomplete, false);
+    assert.ok(best.sale.total > 0);
+    assert.equal(best.plan.steps.at(-1).to, 300);
+  }
 });
 
 test('Budget Tailoring includes both patterns when starting at skill 267', () => {

@@ -1,4 +1,5 @@
 import { priceReagent } from './market.mjs';
+import { VENDOR_SELL_PRICES } from './vendor-prices.mjs';
 
 export const FULL_LEVELING_RANGE = { current: 1, target: 300 };
 const RANK_FEES = [[1, 10], [75, 500], [150, 5_000], [225, 50_000]];
@@ -43,12 +44,11 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
 
   function prepareTools(recipe, preparations, skill) {
     for (const tool of tools) {
-      if (equipped.has(tool.id) || (stock.get(tool.id) ?? 0) >= tool.quantity ||
+      if (equipped.has(tool.id) ||
           (tool.requiredStation && recipe.station !== tool.requiredStation) ||
           (tool.requiredTool && !recipe.tools?.includes(tool.name))) continue;
 
-      if (tool.recipeId) take(tool, tool.quantity, preparations, skill);
-      else addMaterial(shopping, tool, tool.quantity);
+      take(tool, tool.quantity, preparations, skill);
       equipped.add(tool.id);
     }
   }
@@ -129,7 +129,9 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
       for (const item of unlock?.items ?? []) addMaterial(shopping, item, item.quantity);
       for (const item of materials) take(item, item.quantity, preparations, from);
       prepareTools(recipe, preparations, from);
-      stock.set(recipe.itemId, (stock.get(recipe.itemId) ?? 0) + recipe.quantity * crafts);
+      if (recipe.itemId > 0) {
+        stock.set(recipe.itemId, (stock.get(recipe.itemId) ?? 0) + recipe.quantity * crafts);
+      }
       recipeFees += fee;
       learned.add(id);
       usedRecipes.add(id);
@@ -145,6 +147,7 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
   return {
     steps,
     materials: [...shopping.values()],
+    vendorStock: new Map([...stock].filter(([, quantity]) => quantity > 0)),
     recipeCount: usedRecipes.size,
     craftCount: steps.reduce((total, step) => total + step.crafts +
       step.preparations.reduce((subtotal, prep) => subtotal + prep.crafts, 0), 0),
@@ -169,6 +172,28 @@ export function buildLevelingPlans(path, recipes, range) {
     }));
   }
   return choices.map(choice => buildLevelingPlan(path, recipes, range, choice));
+}
+
+export function chooseVendorLevelingPlan(plans, vendorPrices = VENDOR_SELL_PRICES) {
+  let best;
+  let comparisonIncomplete = false;
+  for (const plan of plans) {
+    let knownTotal = 0;
+    let missing = 0;
+    for (const [id, quantity] of plan.vendorStock) {
+      const price = vendorPrices[id];
+      if (Number.isSafeInteger(price) && price >= 0) knownTotal += price * quantity;
+      else missing++;
+    }
+
+    comparisonIncomplete ||= missing > 0;
+    const sale = { total: missing ? null : knownTotal, knownTotal, missing };
+    const tiedValue = knownTotal === best?.sale.knownTotal;
+    const moreComplete = tiedValue && missing < best.sale.missing;
+    const fewerCrafts = tiedValue && missing === best.sale.missing && plan.craftCount < best.plan.craftCount;
+    if (!best || knownTotal > best.sale.knownTotal || moreComplete || fewerCrafts) best = { plan, sale };
+  }
+  return best && { ...best, comparisonIncomplete };
 }
 
 export function priceLevelingPlan({ materials: list, rankFees = 0, recipeFees = 0 }, quotes, basis, inventory) {
