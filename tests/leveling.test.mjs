@@ -165,6 +165,27 @@ test('a selected step prices its direct ingredients without unrelated materials 
   assert.equal(priceLevelingPlan(plan, quotes, 'market').total, null);
 });
 
+test('a selected step uses inventory to price purchases and reduce intermediate batches', () => {
+  const { recipes } = JSON.parse(readFileSync(new URL('../dist/alchemy.json', import.meta.url)));
+  const { steps: [step] } = buildLevelingPlan(LEVELING_PATHS.alchemy, recipes, { current: 150, target: 155 });
+  const quotes = new Map([[6371, { market: 100 }], [6359, { market: 10 }]]);
+  const buy = priceLevelingPlan(step, quotes, 'market', { 6371: 7, 3356: 5 });
+  const remaining = new Map(buy.materials.map(({ id, quantity }) => [id, quantity]));
+
+  assert.deepEqual([...remaining], [[6371, 3], [3356, 0], [3372, 5]]);
+  assert.equal(buy.missing, 0);
+  assert.ok(step.fee > 0);
+  assert.equal(buy.total, 500);
+
+  const planner = createMaterialPlanner(recipes, quotes);
+  const craft = planner(step.recipe, step.crafts, remaining);
+  const fireOil = craft.reagents.find(({ id }) => id === 6371);
+  const fullOil = planner(step.recipe, step.crafts).reagents.find(({ id }) => id === 6371);
+  assert.equal(fullOil.crafts[0].batches, 5);
+  assert.equal(fireOil.crafts[0].batches, 2);
+  assert.equal(craft.cost, 248);
+});
+
 test('Runecloth Shoulders can price bolts and the raw cloth for the whole range independently', () => {
   const { recipes } = JSON.parse(readFileSync(new URL('../dist/tailoring.json', import.meta.url)));
   const step = buildLevelingPlan(LEVELING_PATHS.tailoring, recipes).steps.at(-1);

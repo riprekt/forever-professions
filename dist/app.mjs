@@ -480,21 +480,20 @@ function renderLevelingShopping({ materials }) {
   const inventory = preferences.levelingInventory?.[profession];
   const shopping = $('leveling-shopping');
   const focusedItem = document.activeElement?.dataset.levelingHave;
-  $('leveling-shopping-columns').hidden = Boolean(selected) || !materials.length;
-  $('leveling-shopping-copy').hidden = Boolean(selected) || !materials.length;
+  $('leveling-shopping-columns').hidden = !materials.length;
+  $('leveling-shopping-copy').hidden = !materials.length;
   $('leveling-copy').disabled = false;
   $('leveling-copy-status').textContent = '';
   $('leveling-copy-text').hidden = true;
   shopping.innerHTML = [...materials].sort((a, b) => byName.compare(a.name, b.name)).map(item =>
     `<li>
       <span class="leveling-item">${itemIcon(item.id)}<span>${reagentLabel(item)}</span></span>
-      ${selected ? '' : `
-        <label class="leveling-have">
-          <span class="leveling-mobile-column" aria-hidden="true">Have</span>
-          <input type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="${html(inventory?.[item.id] ?? '')}"
-            data-leveling-have="${item.id}" aria-label="Have ${html(item.name)}">
-        </label>
-        <span class="leveling-need"><span class="sr-only">Need </span><span class="leveling-mobile-column" aria-hidden="true">Need</span><span id="leveling-need-${item.id}"></span></span>`}
+      <label class="leveling-have">
+        <span class="leveling-mobile-column" aria-hidden="true">Have</span>
+        <input type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="${html(inventory?.[item.id] ?? '')}"
+          data-leveling-have="${item.id}" aria-label="Have ${html(item.name)}">
+      </label>
+      <span class="leveling-need"><span class="sr-only">Need </span><span class="leveling-mobile-column" aria-hidden="true">Need</span><span id="leveling-need-${item.id}"></span></span>
       <span class="leveling-item-price" id="leveling-price-${item.id}"></span>
       ${selected ? `<div class="leveling-craft-details" id="leveling-craft-${item.id}" hidden></div>` : ''}
     </li>`).join('') || '<li class="leveling-empty">No materials needed.</li>';
@@ -514,6 +513,10 @@ function updateLevelingPlan(route, plan) {
   } else {
     renderLevelingShopping(plan);
   }
+}
+
+function levelingMissingPrices(count) {
+  return count ? `${integer.format(count)} ${count === 1 ? 'item still needs' : 'items still need'} a price.` : '';
 }
 
 function renderLevelingPrices(planMaterials) {
@@ -536,59 +539,62 @@ function renderLevelingPrices(planMaterials) {
   }
   const selected = state.levelingStep;
   const { materials, missing, knownCost, total } = selected
-    ? priceLevelingPlan(selected, quotes, state.basis)
+    ? priceLevelingPlan(selected, quotes, state.basis, inventory)
     : totals.get(state.levelingRoute.key);
   const craft = selected
-    ? (planMaterials ?? createMaterialPlanner(state.catalog.recipes, quotes, { basis: state.basis }))(selected.recipe, selected.crafts)
+    ? (planMaterials ?? createMaterialPlanner(state.catalog.recipes, quotes, { basis: state.basis }))(
+      selected.recipe, selected.crafts, new Map(materials.map(({ id, quantity }) => [id, quantity])))
     : null;
   const canCraft = Boolean(craft?.usedCrafting);
   $('leveling-craft-budget').hidden = !canCraft;
   $('leveling-craft-cost').innerHTML = money(craft?.cost);
-  $('leveling-cost-label').textContent = canCraft ? 'Buy materials' : missing ? 'Known subtotal' : selected ? 'Estimated materials' : 'Est. remaining cost';
-  $('leveling-cost').innerHTML = money(canCraft ? total : total ?? knownCost);
+  const costLabel = canCraft ? 'Buy remaining materials' : 'Est. remaining cost';
+  $('leveling-cost-label').textContent = missing ? (canCraft ? 'Known buy subtotal' : 'Known subtotal') : costLabel;
+  $('leveling-cost').innerHTML = money(total ?? knownCost);
   $('leveling-shopping-note').textContent = !routeHasSteps ? '' : selected
     ? canCraft ? 'Craft estimates assume you know the intermediate recipes.' : 'Ingredients for this step’s estimated crafts.'
     : state.levelingRoute.note;
-  $('leveling-cost-note').textContent = canCraft
-    ? [missing ? 'Buy estimate unavailable.' : '', craft.cost === null ? 'Craft estimate unavailable.' : ''].filter(Boolean).join(' ')
-    : missing
-    ? `${integer.format(missing)} ${missing === 1 ? 'item still needs' : 'items still need'} a price.`
-    : selected || !routeHasSteps ? '' : 'Includes materials, recipe purchases and training.';
+  $('leveling-cost-note').textContent = [
+    levelingMissingPrices(missing),
+    canCraft && craft.cost === null ? 'Craft estimate unavailable.' : '',
+    !selected && routeHasSteps && !missing ? 'Includes materials, recipe purchases and training.' : '',
+  ].filter(Boolean).join(' ');
   const crafted = new Map(craft?.reagents.filter(reagent => reagent.craftQuantity > 0).map(reagent => [reagent.id, reagent]));
   for (const { id, quantity, cost, source } of materials) {
-    if (!selected) $(`leveling-need-${id}`).textContent = integer.format(quantity);
+    $(`leveling-need-${id}`).textContent = integer.format(quantity);
     const reagent = crafted.get(id);
     $(`leveling-price-${id}`).innerHTML = reagent
       ? `<span class="leveling-price-compare"><span>Buy ${money(cost)}</span><span>Craft ${money(reagent.cost)}</span></span>`
       : `${money(cost)}<small>${quantity === 0 ? 'On hand' : SOURCE_NAMES[source] ?? 'Unpriced'}</small>`;
-    if (reagent?.crafts.length) {
+    if (selected) {
       const details = $(`leveling-craft-${id}`);
-      details.hidden = false;
-      renderCraftDetails(details, craftSteps(reagent));
+      details.hidden = !reagent?.crafts.length;
+      if (!details.hidden) renderCraftDetails(details, craftSteps(reagent));
     }
   }
 }
 
 async function copyLevelingShopping() {
   const route = state.levelingRoute;
+  const step = state.levelingStep;
   const inventory = preferences.levelingInventory?.[profession];
-  const { materials } = priceLevelingPlan(route.plan, state.market?.quotes, state.basis, inventory);
+  const { materials, missing } = priceLevelingPlan(step ?? route.plan, state.market?.quotes, state.basis, inventory);
   const items = materials.filter(item => item.quantity > 0).sort((a, b) => byName.compare(a.name, b.name));
   const cost = `${$('leveling-cost-label').textContent} · ${$('leveling-cost').textContent}`;
   const text = [
     `${PROFESSIONS.get(profession)} · ${route.name} · ${$('leveling-scope').textContent}`,
     items.map(({ quantity, name }) => `${integer.format(quantity)} × ${name}`).join('\n') || 'No items to buy.',
-    [cost, $('leveling-cost-note').textContent].filter(Boolean).join('\n'),
+    [cost, step ? levelingMissingPrices(missing) : $('leveling-cost-note').textContent].filter(Boolean).join('\n'),
   ].join('\n\n');
   const status = $('leveling-copy-status');
   const fallback = $('leveling-copy-text');
   try {
     await navigator.clipboard.writeText(text);
-    if (state.levelingRoute !== route || state.levelingStep) return;
+    if (state.levelingRoute !== route || state.levelingStep?.from !== step?.from) return;
     fallback.hidden = true;
     status.textContent = 'Shopping list copied.';
   } catch {
-    if (state.levelingRoute !== route || state.levelingStep) return;
+    if (state.levelingRoute !== route || state.levelingStep?.from !== step?.from) return;
     fallback.value = text;
     fallback.hidden = false;
     status.textContent = 'Select and copy the shopping list.';

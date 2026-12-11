@@ -145,9 +145,11 @@ export function createMaterialPlanner(recipes, quotes, { basis = 'market', strat
     };
   }
 
-  function planMaterials(recipe, multiplier, path) {
-    const reagents = getDirectReagents(recipe).map(reagent =>
-      planReagent(reagent, reagent.quantity * multiplier, path));
+  function planMaterials(recipe, multiplier, path, remaining) {
+    const reagents = getDirectReagents(recipe).flatMap(reagent => {
+      const quantity = remaining?.get(reagent.id) ?? reagent.quantity * multiplier;
+      return quantity > 0 ? [planReagent(reagent, quantity, path)] : [];
+    });
     const missingReagents = reagents.filter(reagent => reagent.cost === null);
     return {
       cost: missingReagents.length ? null : reagents.reduce((total, reagent) => total + reagent.cost, 0),
@@ -159,5 +161,6 @@ export function createMaterialPlanner(recipes, quotes, { basis = 'market', strat
   }
 
   // Each line plans its own batch needs. Surplus is not carried into sibling lines.
-  return (recipe, batches = 1) => planMaterials(recipe, batches, new Set([recipe.itemId]));
+  // Remaining quantities override only the direct requirements of the requested recipe.
+  return (recipe, batches = 1, remaining) => planMaterials(recipe, batches, new Set([recipe.itemId]), remaining);
 }

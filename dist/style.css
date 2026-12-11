@@ -223,8 +223,8 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
 .leveling-budget dd { font-size: 1.15rem; font-weight: 700; }
 .leveling-budget-note { width: 100%; color: var(--muted); font-size: .8rem; }
 .leveling-budget-note:empty { display: none; }
-.leveling-shopping > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem .75rem; padding: .45rem 1rem; font-size: .86rem; }
-.leveling-shopping-columns, .leveling-materials:not([data-range]) .leveling-shopping > li:not(.leveling-empty) {
+.leveling-shopping > li { padding: .45rem 1rem; font-size: .86rem; }
+.leveling-shopping-columns, .leveling-shopping > li:not(.leveling-empty) {
   display: grid; grid-template-columns: minmax(0, 1fr) 3.8rem 2.5rem minmax(4.5rem, 19%); align-items: center; gap: .3rem .5rem;
 }
 .leveling-shopping-columns { padding: .45rem 1rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .76rem; }
@@ -237,7 +237,7 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
 .leveling-need { text-align: right; font-variant-numeric: tabular-nums; }
 .leveling-mobile-column { display: none; }
 .leveling-item-price { text-align: right; }
-.leveling-materials:not([data-range]) .leveling-item-price .price { white-space: normal; }
+.leveling-item-price .price { white-space: normal; }
 .leveling-item-price small { display: block; color: var(--quiet); font-size: .73rem; }
 .leveling-price-compare { display: grid; gap: .1rem; font-size: .8rem; }
 .leveling-craft-details { grid-column: 1 / -1; margin-left: 1.8rem; }
@@ -258,8 +258,8 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
   .leveling-route-choice { padding-inline: .5rem; }
   .leveling-step { grid-template-columns: 4.7rem minmax(0, 1fr); gap: .55rem; padding-inline: .65rem; }
   .leveling-shopping-columns { display: none; }
-  .leveling-materials:not([data-range]) .leveling-shopping > li:not(.leveling-empty) { grid-template-columns: auto auto minmax(0, 1fr); padding-block: .6rem; }
-  .leveling-materials:not([data-range]) .leveling-item { grid-column: 1 / -1; }
+  .leveling-shopping > li:not(.leveling-empty) { grid-template-columns: auto auto minmax(0, 1fr); padding-block: .6rem; }
+  .leveling-item { grid-column: 1 / -1; }
   .leveling-have, .leveling-need { display: flex; align-items: center; gap: .35rem; }
   .leveling-have input { width: 3.5rem; }
   .leveling-mobile-column { display: inline; color: var(--muted); font-size: .75rem; }
