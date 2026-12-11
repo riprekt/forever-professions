@@ -174,26 +174,15 @@ export function buildLevelingPlans(path, recipes, range) {
   return choices.map(choice => buildLevelingPlan(path, recipes, range, choice));
 }
 
-export function chooseVendorLevelingPlan(plans, vendorPrices = VENDOR_SELL_PRICES) {
-  let best;
-  let comparisonIncomplete = false;
-  for (const plan of plans) {
-    let knownTotal = 0;
-    let missing = 0;
-    for (const [id, quantity] of plan.vendorStock) {
-      const price = vendorPrices[id];
-      if (Number.isSafeInteger(price) && price >= 0) knownTotal += price * quantity;
-      else missing++;
-    }
-
-    comparisonIncomplete ||= missing > 0;
-    const sale = { total: missing ? null : knownTotal, knownTotal, missing };
-    const tiedValue = knownTotal === best?.sale.knownTotal;
-    const moreComplete = tiedValue && missing < best.sale.missing;
-    const fewerCrafts = tiedValue && missing === best.sale.missing && plan.craftCount < best.plan.craftCount;
-    if (!best || knownTotal > best.sale.knownTotal || moreComplete || fewerCrafts) best = { plan, sale };
+export function estimateLevelingVendorSales({ vendorStock }, vendorPrices = VENDOR_SELL_PRICES) {
+  let knownTotal = 0;
+  let missing = 0;
+  for (const [id, quantity] of vendorStock) {
+    const price = vendorPrices[id];
+    if (Number.isSafeInteger(price) && price >= 0) knownTotal += price * quantity;
+    else missing++;
   }
-  return best && { ...best, comparisonIncomplete };
+  return { total: missing ? null : knownTotal, knownTotal, missing };
 }
 
 export function priceLevelingPlan({ materials: list, rankFees = 0, recipeFees = 0 }, quotes, basis, inventory) {

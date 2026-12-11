@@ -178,14 +178,19 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
 .leveling-range-form { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem; margin-top: 1rem; }
 .leveling-range-form .range-field { width: 8rem; }
 .leveling-range-form .range-error, #leveling-range-assumptions { flex-basis: 100%; }
-.leveling-route-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; margin-top: 1rem; }
+.leveling-route-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-top: 1rem; }
 .leveling-route-choice { display: grid; align-content: start; gap: .16rem; padding: .65rem .85rem; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .leveling-route-choice:hover { background: var(--raised); border-color: #67566a; }
 .leveling-route-choice[aria-pressed='true'] { background: var(--raised); border-color: #ac855e; }
 .leveling-route-choice strong { font-size: .95rem; }
 .leveling-route-choice[aria-pressed='true'] strong { color: var(--gold); }
 .leveling-route-count, .leveling-route-price { font-size: .8rem; color: var(--muted); }
-.leveling-route-price .price { white-space: normal; }
+.leveling-route-price { display: grid; gap: .15rem; margin-top: .35rem; padding-top: .35rem; border-top: 1px solid var(--line); }
+.leveling-route-cost { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 .45rem; }
+.leveling-route-cost :is(.price, .price-empty) { margin-inline-start: auto; font-weight: 700; }
+.leveling-route-cost .price { color: var(--text); }
+.leveling-route-cost + .leveling-route-cost .price { color: var(--gold); }
+.leveling-route-price-note { font-size: .75rem; }
 .leveling-intro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem 1rem; margin: 1rem 0; }
 .leveling-note { color: var(--muted); font-size: .875rem; }
 .leveling-link, .leveling-source a { color: var(--gold); font-size: .85rem; text-underline-offset: .16em; }
@@ -254,7 +259,11 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
   .leveling-back { display: inline-block; }
 }
 @media (max-width: 560px) {
-  .leveling-route-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .leveling-route-choices { grid-template-columns: minmax(0, 1fr); }
+  .leveling-route-choice { grid-template: 'name prices' auto 'count prices' 1fr / minmax(0, 2fr) minmax(0, 3fr); column-gap: .65rem; }
+  .leveling-route-choice strong { grid-area: name; }
+  .leveling-route-count { grid-area: count; }
+  .leveling-route-price { grid-area: prices; margin-top: 0; padding: 0 0 0 .65rem; border: 0; border-inline-start: 1px solid var(--line); }
 }
 @media (max-width: 480px) {
   .leveling-range-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

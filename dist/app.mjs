@@ -1,5 +1,5 @@
 import itemIconFiles from './item-icons.mjs';
-import { buildLevelingPlans, chooseLevelingPlan, chooseVendorLevelingPlan, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingPlan } from './leveling.mjs';
+import { buildLevelingPlans, chooseLevelingPlan, estimateLevelingVendorSales, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingPlan } from './leveling.mjs';
 import { getLevelingRoutes, LEVELING_PATHS } from './leveling-routes.mjs';
 import { AUCTION_HOUSE_KEY, getEconomics, getMarket, getMarketHistory, MARKET_TTL } from './market.mjs';
 import { getMarginHistory } from './margins.mjs';
@@ -308,19 +308,11 @@ function levelingStep({ from, to, yellow, recipe, crafts, materials, preparation
 }
 
 function buildScopedRoutes(range) {
-  const routes = levelingPaths.get(profession).map(route => {
+  return levelingPaths.get(profession).map(route => {
     const { key, name, note } = route;
     const plans = buildLevelingPlans(route, state.catalog.recipes, range);
     return { key, name, note, plans, plan: plans[0] };
   });
-  const { plan, sale, comparisonIncomplete } = chooseVendorLevelingPlan(routes.flatMap(route => route.plans));
-  routes.push({
-    key: 'vendor', name: 'Vendor sales', plans: [plan], plan, sale, comparisonIncomplete,
-    note: comparisonIncomplete
-      ? 'Compares known vendor prices for leftover crafted items across the available routes. Some vendor prices are missing.'
-      : 'Highest estimated vendor proceeds from leftover crafted items across the available routes.',
-  });
-  return routes;
 }
 
 function isFullLevelingRange({ current, target }) {
@@ -538,30 +530,28 @@ function renderLevelingPrices(planMaterials) {
     if (plan !== route.plan) updateLevelingPlan(route, plan);
     $(`leveling-route-count-${route.key}`).textContent =
       `${integer.format(plan.recipeCount)} recipes · ≈${integer.format(plan.craftCount)} crafts`;
-    return [route.key, inventory ? priceLevelingPlan(plan, quotes, state.basis, inventory) : price];
+    const cost = inventory ? priceLevelingPlan(plan, quotes, state.basis, inventory) : price;
+    const sale = estimateLevelingVendorSales(plan);
+    const netCost = cost.total !== null && sale.total !== null ? cost.total - sale.total : null;
+    return [route.key, { cost, sale, netCost }];
   }));
-  const priced = state.levelingRoutes.filter(route => !route.sale)
-    .map(route => totals.get(route.key)).filter(price => price.total !== null);
+  const priced = [...totals.values()].map(({ cost }) => cost.total).filter(total => total !== null);
   const routeHasSteps = state.levelingRange.current < state.levelingRange.target;
-  const cheapest = routeHasSteps && priced.length > 1 ? Math.min(...priced.map(price => price.total)) : null;
-  for (const { key, sale, comparisonIncomplete } of state.levelingRoutes) {
-    const price = $(`leveling-route-price-${key}`);
-    if (sale) {
-      const label = comparisonIncomplete ? ' · Incomplete comparison' : ' · Est. proceeds';
-      price.innerHTML = `${money(sale.total ?? sale.knownTotal)}${label}`;
-    } else {
-      const { total } = totals.get(key);
-      const label = total === cheapest ? ' · Lowest priced' : '';
-      price.innerHTML = total === null ? 'Price incomplete' : `${money(total)}${label}`;
-    }
+  const cheapest = routeHasSteps && priced.length > 1 ? Math.min(...priced) : null;
+  for (const [key, { cost, netCost }] of totals) {
+    const { total, knownCost } = cost;
+    const lowest = total !== null && total === cheapest;
+    $(`leveling-route-price-${key}`).innerHTML = `
+      <span class="leveling-route-cost"><span>${total === null ? 'Known subtotal' : 'Raw cost'}</span>${money(total ?? knownCost)}</span>
+      <span class="leveling-route-cost"><span>After vendor sales</span>${money(netCost)}</span>
+      ${lowest ? '<span class="leveling-route-price-note">Lowest raw cost</span>' : ''}`;
   }
   const selected = state.levelingStep;
-  const sale = selected ? null : state.levelingRoute.sale;
+  const { cost, sale, netCost } = totals.get(state.levelingRoute.key);
   const { materials, missing, knownCost, total } = selected
     ? priceLevelingPlan(selected, quotes, state.basis, inventory)
-    : totals.get(state.levelingRoute.key);
-  const showVendorBudget = Boolean(sale && routeHasSteps);
-  const netCost = total !== null && sale?.total != null ? total - sale.total : null;
+    : cost;
+  const showVendorBudget = !selected && routeHasSteps;
   $('leveling-vendor-budget').hidden = !showVendorBudget;
   $('leveling-net-budget').hidden = !showVendorBudget;
   if (showVendorBudget) {
@@ -576,7 +566,7 @@ function renderLevelingPrices(planMaterials) {
   const canCraft = Boolean(craft?.usedCrafting);
   $('leveling-craft-budget').hidden = !canCraft;
   $('leveling-craft-cost').innerHTML = money(craft?.cost);
-  const costLabel = canCraft ? 'Buy remaining materials' : 'Est. remaining cost';
+  const costLabel = selected ? (canCraft ? 'Buy remaining materials' : 'Est. remaining cost') : 'Est. raw cost';
   $('leveling-cost-label').textContent = missing ? (canCraft ? 'Known buy subtotal' : 'Known subtotal') : costLabel;
   $('leveling-cost').innerHTML = money(total ?? knownCost);
   $('leveling-shopping-note').textContent = !routeHasSteps ? '' : selected
