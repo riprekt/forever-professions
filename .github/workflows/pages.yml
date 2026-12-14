@@ -14,11 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # A full rerun creates a new artifact. A deploy-only retry reuses this one.
-    env:
-      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
     outputs:
-      artifact_name: ${{ env.PAGES_ARTIFACT }}
+      artifact_id: ${{ steps.upload.outputs.artifact_id }}
     steps:
       - name: Check out the site
         uses: actions/checkout@v6
@@ -32,9 +29,10 @@ jobs:
       - name: Run tests
         run: node --test tests/*.test.mjs
       - name: Upload the static site
+        id: upload
         uses: actions/upload-pages-artifact@v5
         with:
-          name: ${{ env.PAGES_ARTIFACT }}
+          name: github-pages-${{ github.run_attempt }}
           path: dist
 
   deploy:
@@ -71,13 +69,11 @@ jobs:
         run: node .github/scripts/deployment-announcement.mjs prepare
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        timeout-minutes: 12
         env:
-          # Remove when deploy-pages stops importing Node's built-in punycode module.
-          # https://github.com/actions/deploy-pages/issues/434
-          NODE_OPTIONS: --disable-warning=DEP0040
-        with:
-          artifact_name: ${{ needs.build.outputs.artifact_name }}
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+        run: node --throw-deprecation .github/scripts/deploy-pages.mjs
       - name: Announce deployment on Discord
         if: steps.deployment.outcome == 'success'
         continue-on-error: true
