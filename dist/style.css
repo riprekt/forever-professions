@@ -124,7 +124,7 @@ h2 { font: 400 2.05rem/1.1 var(--serif); letter-spacing: -.025em; }
 kbd { position: absolute; pointer-events: none; right: .6rem; color: var(--quiet); border: 1px solid var(--line); border-radius: 4px; padding: 0 .42rem; font-size: .78rem; }
 .search-field:focus-within kbd, .search-field:has(input:not(:placeholder-shown)) kbd { display: none; }
 
-.table-shell { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.table-shell { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 thead { background: var(--raised); color: var(--muted); }
 th { padding: .72rem .8rem; font-size: .8rem; font-weight: 700; white-space: nowrap; }
@@ -141,6 +141,7 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
 .recipe-table .skill-column { width: 9%; color: var(--muted); font-variant-numeric: tabular-nums; }
 .recipe-table .sale-column { width: 13%; text-align: right; }
 .recipe-table .volume-column { width: 11%; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.volume-short { display: none; }
 .recipe-table .strategy-column { width: 15%; text-align: right; border-left: 1px solid var(--line); }
 .recipe-table .open-column { width: 38px; color: var(--quiet); }
 .strategy-title { color: var(--text); font-size: .9rem; }
@@ -166,7 +167,7 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
 .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price strong { font-weight: 700; }
 .price .coin { margin-left: .1em; font-weight: 600; }
-.price .coin + .amount { margin-left: .32em; }
+.price .amount { white-space: nowrap; }
 .coin.gold { color: #e9bd7d; }
 .coin.silver { color: #bcb5c9; }
 .coin.copper { color: #d99a7c; }
@@ -411,10 +412,22 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
 
 @media (max-width: 980px) {
   .summary > div { min-width: 0; }
+  .recipe-table { table-layout: fixed; }
+  .recipe-table th, .recipe-table td { padding-inline: .5rem; }
+  .recipe-table th button, .recipe-table .price { white-space: normal; }
+  .recipe-table .open-column { display: none; }
+  .recipe-button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .filter-field { min-width: 0; }
+}
+@media (max-width: 900px) {
+  .topbar-inner { height: auto; min-height: 59px; flex-wrap: wrap; gap: 0 1rem; padding-top: .75rem; }
+  .site-nav { order: 1; width: 100%; min-height: 2.5rem; flex-wrap: wrap; }
+  .site-nav a { min-height: 2.5rem; }
+  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .search-field { grid-column: 1 / -1; }
 }
 @media (max-width: 710px) {
   .shell { width: calc(100% - 36px); }
-  .topbar-inner { gap: 1.3rem; height: 59px; }
   .profession { margin-top: 22px; min-height: 190px; }
   .profession::before { background-position: 64% center; }
   .profession::after { background: linear-gradient(90deg,#211824f5 0%,#211824e6 25%,#21182460 75%,#21182440); }
@@ -425,44 +438,42 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
   .ledger { margin-top: 24px; }
   .range-fields { grid-template-columns: 1fr; }
   .recipe-table .skill-column, .recipe-table .sale-column { display: none; }
+  .recipe-table .volume-column { width: 15%; }
+  .volume-full { display: none; }
+  .volume-short { display: inline; }
+  .strategy-title { font-size: .79rem; }
   th, td { padding-inline: .55rem; }
   th:first-child, td:first-child { padding-left: .65rem; }
   .recipe-button { gap: .55rem; }
 }
 @media (max-width: 560px) {
-  .topbar-inner { height: auto; min-height: 59px; flex-wrap: wrap; gap: 0 1rem; padding-top: .75rem; }
-  .site-nav { order: 1; width: 100%; min-height: 2.5rem; flex-wrap: wrap; }
   .profession:is([data-profession='blacksmithing'], [data-profession='engineering']) h1 { font-size: clamp(2rem, 8.6vw, 3.35rem); }
   .brand { font-size: 1.17rem; }
   .source-link { font-size: .76rem; }
-  .site-nav a { min-height: 2.5rem; font-size: .8rem; }
+  .site-nav a { font-size: .8rem; }
   .brand-mark { width: 30px; height: 30px; }
   .brand-mark i { top: 7px; right: 10px; }
   .summary dt { font-size: .79rem; }
   .summary dd { font-size: 1.75rem; }
-  .ledger-head { align-items: start; }
+  .ledger-head { align-items: start; flex-wrap: wrap; }
   .settings-button { font-size: .76rem; padding: .45rem .55rem; }
   .settings-icon { display: none; }
-  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .search-field { grid-column: 1 / -1; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .range-actions { flex-wrap: wrap; }
   .range-method, .range-error { flex-basis: 100%; }
-  .recipe-table { table-layout: fixed; }
-  .recipe-table .open-column { display: none; }
-  .recipe-table .volume-column { width: 15%; padding-inline: .25rem; font-size: .79rem; overflow-wrap: anywhere; }
-  .recipe-table .volume-column button { white-space: normal; }
+  .recipe-table .volume-column { padding-inline: .2rem; font-size: .76rem; }
+  .recipe-table .volume-column button { font-size: .72rem; }
   .recipe-table .strategy-column { width: 19%; padding-inline: .25rem; overflow-wrap: anywhere; }
   .recipe-sorts { font-size: .72rem; }
   .recipe-sorts i { margin-left: .1rem; }
   .opportunity-sort-long { display: none; }
   .opportunity-sort-short { display: inline; }
   .item-opportunity { font-size: .73rem; }
-  .strategy-title { font-size: .72rem; white-space: normal; }
+  .strategy-title { font-size: clamp(.62rem, 2.9vw, .72rem); }
   .strategy-sorts { gap: 0 .4rem; }
   .strategy-sorts i { margin-left: .1rem; }
   .strategy-profit { font-size: .84rem; }
   .strategy-cost { font-size: .75rem; }
-  .strategy-column .price { white-space: normal; }
   .item-name { font-size: .86rem; overflow-wrap: anywhere; }
   .recipe-button { flex-direction: column; align-items: flex-start; gap: .3rem; }
   .recipe-button .item-icon { --item-icon-size: 24px; }

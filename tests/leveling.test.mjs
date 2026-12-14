@@ -156,6 +156,26 @@ test('a late Budget Alchemy range compares Stonescale Oil with crafting it in ba
   assert.equal(craft.materials.find(({ id }) => id === 13478).quantity, 1);
 });
 
+test('Budget compares remaining costs after using saved inventory, including unpriced stock', () => {
+  const plans = budgetPlans('alchemy');
+  const quotes = completeQuotes(plans);
+  const oil = 13423;
+  const craft = chooseLevelingPlan(plans, quotes, 'market');
+  assert.equal(craft.plan.materials.some(item => item.id === oil), false);
+
+  const partial = chooseLevelingPlan(plans, quotes, 'market', { [oil]: 50 });
+  assert.equal(partial.price.materials.find(item => item.id === oil).quantity, 14);
+  assert.ok(partial.price.total < craft.price.total);
+  assert.ok(partial.plan.craftCount < craft.plan.craftCount);
+
+  quotes.delete(oil);
+  const covered = chooseLevelingPlan(plans, quotes, 'market', { [oil]: 64 });
+  assert.equal(covered.plan, partial.plan);
+  assert.equal(covered.price.missing, 0);
+  assert.equal(covered.price.total, partial.price.total - 14 * 100);
+  assert.equal(chooseLevelingPlan(plans, quotes, 'market', { [oil]: 50 }).plan, craft.plan);
+});
+
 test('a selected step prices its direct ingredients without unrelated materials or training', () => {
   const plan = route('tailoring');
   const step = plan.steps.find(step => step.from === 30);

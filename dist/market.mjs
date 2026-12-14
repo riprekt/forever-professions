@@ -1,94 +1,73 @@
-const API_ORIGIN = 'https://forever-ah.com';
-const HISTORY_URL = 'https://umbralmarket.com/api/forever/v1/history?region=eu&house=114';
-const CACHE_PREFIX = 'forever-professions:v1:';
-const REQUEST_INTERVAL = 1_050;
+const API = 'https://umbralmarket.com/api/forever/v1';
+const HOUSE_ID = 114;
+const HOUSE_SET = 'B';
+const CACHE_KEY = `forever-professions:v2:eu:${HOUSE_ID}`;
 export const MARKET_TTL = 15 * 60_000;
-const HISTORY_TTL = 60 * 60_000;
 const FALLBACK_TTL = 24 * 60 * 60_000;
 const DAY_SECONDS = 86_400;
 const MARKET_DAYS = 5;
-const MAX_IDS = 100;
-const MAX_RETRY_WAIT = 5_000;
-// EU Normal Horde, Blizzard auction house ID 114.
+// Keep the existing key for saved auction fee preferences.
 export const AUCTION_HOUSE_KEY = '22';
-const MARKET_KEY = `market:${AUCTION_HOUSE_KEY}:shared`;
-const HISTORY_KEY = `history:${AUCTION_HOUSE_KEY}`;
-const LEGACY_MARKET_KEYS = [`market:${AUCTION_HOUSE_KEY}`, `market:${AUCTION_HOUSE_KEY}:blacksmithing`];
 
-const memoryCache = new Map();
-let requestQueue = Promise.resolve();
-let nextRequestAt = 0;
-let historyRequest;
-
-const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
-
-function retryDelay(value) {
-  if (!value) return 2_000;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1_000);
-  const until = Date.parse(value);
-  return Number.isFinite(until) ? Math.max(0, until - Date.now()) : 2_000;
-}
+const feeds = {
+  items: { path: `items?region=eu&set=${HOUSE_SET}&faction=horde`, normalize: normalizeItems },
+  history: { path: `history?region=eu&house=${HOUSE_ID}`, normalize: normalizeHistory },
+};
+const pending = new Map();
+const retryAt = new Map();
+let memoryCache;
 
 async function request(path) {
-  const run = requestQueue.then(async () => {
-    let failure;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const wait = Math.max(0, nextRequestAt - Date.now());
-      if (wait > MAX_RETRY_WAIT) break;
-      await delay(wait);
-      nextRequestAt = Date.now() + REQUEST_INTERVAL;
-
-      let response;
-      try {
-        response = await fetch(`${API_ORIGIN}${path}`, {
-          cache: 'no-cache',
-          signal: AbortSignal.timeout(12_000),
-        });
-      } catch (error) {
-        if (error.name !== 'TimeoutError' || attempt > 0) throw error;
-        failure = error;
-        nextRequestAt = Math.max(nextRequestAt, Date.now() + retryDelay(null));
-        continue;
-      }
-      if (response.ok) return response.json();
-      failure = Object.assign(new Error(`Forever AH returned HTTP ${response.status}.`), { status: response.status });
-      if (response.status !== 429 && response.status !== 503) throw failure;
-
-      const retryAfter = retryDelay(response.headers.get('Retry-After'));
-      nextRequestAt = Math.max(nextRequestAt, Date.now() + retryAfter);
-      if (retryAfter > MAX_RETRY_WAIT) break;
+  if (Date.now() < retryAt.get(path)) throw new Error('Umbral Market asked us to wait before retrying.');
+  const response = await fetch(`${API}/${path}`, { cache: 'no-cache', signal: AbortSignal.timeout(12_000) });
+  if (!response.ok) {
+    const after = response.headers.get('Retry-After');
+    if (after) {
+      const seconds = Number(after);
+      retryAt.set(path, Number.isFinite(seconds) ? Date.now() + seconds * 1_000 : Date.parse(after));
     }
-    throw failure ?? new Error('Forever AH asked us to wait before trying again.');
-  });
-
-  requestQueue = run.catch(() => {});
-  return run;
-}
-
-function readCache(key) {
-  if (memoryCache.has(key)) return memoryCache.get(key);
-  try {
-    const cached = JSON.parse(localStorage.getItem(`${CACHE_PREFIX}${key}`));
-    if (cached) memoryCache.set(key, cached);
-    return cached;
-  } catch {
-    return null;
+    throw new Error(`Umbral Market returned HTTP ${response.status}.`);
   }
+  return response.json();
 }
 
-function writeCache(key, value) {
-  const cached = { savedAt: Date.now(), value };
-  memoryCache.set(key, cached);
+function load(path, normalize) {
+  if (!pending.has(path)) {
+    pending.set(path, request(path).then(normalize).finally(() => pending.delete(path)));
+  }
+  return pending.get(path);
+}
+
+function readCache() {
+  let saved = memoryCache;
   try {
-    localStorage.setItem(`${CACHE_PREFIX}${key}`, JSON.stringify(cached));
+    const stored = JSON.parse(localStorage.getItem(CACHE_KEY));
+    if (stored && (!saved || stored.checkedAt > saved.checkedAt)) saved = stored;
+  } catch {
+    // Storage can be disabled or contain invalid JSON.
+  }
+  const recent = feed => validTimestamp(feed?.ts) && Date.now() - feed.ts * 1_000 < FALLBACK_TTL;
+  const { items, history, checkedAt, latest } = saved ?? {};
+  const validItems = recent(items) && Array.isArray(items.entries) && items.entries.length &&
+    items.entries.every(entry => Array.isArray(entry) && Number.isSafeInteger(entry[0]) && price(entry[1]) !== null);
+  const validHistory = recent(history) && Array.isArray(history.days) && history.days.length &&
+    history.items && !Array.isArray(history.items) && typeof history.items === 'object' &&
+    Object.values(history.items).every(Array.isArray);
+  return {
+    items: validItems ? items : null,
+    history: validHistory ? history : null,
+    checkedAt,
+    latest: validTimestamp(latest) ? latest : 0,
+  };
+}
+
+function writeCache(snapshot) {
+  memoryCache = snapshot;
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(snapshot));
   } catch {
     // The in-memory cache also works without storage permission.
   }
-}
-
-function isFresh(cached, ttl) {
-  return cached && Date.now() - cached.savedAt < ttl;
 }
 
 function isBound(recipe) {
@@ -106,32 +85,12 @@ export function getAuctionRestriction(recipe) {
   return null;
 }
 
-function itemIds({ recipes, extraItemIds = [] }) {
-  const ids = new Set(extraItemIds);
-  for (const recipe of recipes) {
-    if (getAuctionRestriction(recipe) === null) ids.add(recipe.itemId);
-    for (const reagent of recipe.reagents) {
-      if (Number.isSafeInteger(reagent.id) && reagent.id > 0) ids.add(reagent.id);
-    }
-  }
-  return [...ids].sort((a, b) => a - b);
-}
-
 function price(value) {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
 function count(value) {
   return Number.isFinite(value) && value >= 0 ? value : null;
-}
-
-function normalizeQuote({ current, stats }) {
-  return {
-    lowest: price(current?.min_unit),
-    median: price(current?.median_unit),
-    units: count(current?.quantity),
-    soldPerDay: count(stats?.sold_per_day),
-  };
 }
 
 export function getMarketDays() {
@@ -147,143 +106,127 @@ function recentDays(days) {
   return days.flatMap((day, index) => Number.isSafeInteger(day) && day >= firstDay && day <= today ? [index] : []);
 }
 
-function normalizeHistory({ days, fields, items }) {
-  const column = Array.isArray(fields) ? fields.indexOf('mkt') : -1;
-  if (!Array.isArray(days) || column < 0 || !items || typeof items !== 'object' || Array.isArray(items)) {
+function validTimestamp(ts) {
+  return Number.isSafeInteger(ts) && ts > 0 && ts * 1_000 <= Date.now() + 5 * 60_000;
+}
+
+function checkHouse(data) {
+  if (data?.region !== 'eu' || data.house !== HOUSE_ID || data.set !== HOUSE_SET ||
+      data.faction !== 'horde' || !validTimestamp(data.ts) || !Array.isArray(data.fields)) {
+    throw new Error('Expected an EU Normal Horde auction snapshot.');
+  }
+}
+
+function latestTimestamp(data) {
+  const house = data?.region === 'eu' && data.sets?.find(set => set.set === HOUSE_SET && set.houses?.horde === HOUSE_ID);
+  if (!validTimestamp(house?.updated)) throw new Error('Missing EU Normal Horde scan time.');
+  return house.updated;
+}
+
+export function normalizeItems(data) {
+  checkHouse(data);
+  const { fields, rows, ts } = data;
+  const idIndex = fields.indexOf('id');
+  const priceIndex = fields.indexOf('minp');
+  const salesIndex = fields.indexOf('sold_per_day');
+  if (!Array.isArray(rows) || [idIndex, priceIndex, salesIndex].includes(-1)) {
+    throw new Error('Umbral Market returned an incomplete price list.');
+  }
+
+  // Random suffixes have separate listings but share an item ID and one EU sales estimate.
+  const entries = new Map();
+  for (const row of rows) {
+    const id = row?.[idIndex];
+    const lowest = price(row?.[priceIndex]);
+    if (!Number.isSafeInteger(id) || id <= 0 || lowest === null) continue;
+    const previous = entries.get(id);
+    if (!previous || lowest < previous[1]) entries.set(id, [id, lowest, count(row[salesIndex])]);
+  }
+  if (!entries.size) throw new Error('Umbral Market returned no usable buyouts.');
+  return { ts, entries: [...entries.values()] };
+}
+
+export function normalizeHistory(data) {
+  checkHouse(data);
+  const { days, fields, items, ts } = data;
+  const column = fields.indexOf('mkt');
+  if (data.res !== '1d' || !Array.isArray(days) || column < 0 || !items || typeof items !== 'object' || Array.isArray(items)) {
     throw new Error('Umbral Market returned an incomplete price history.');
   }
   const indices = recentDays(days);
-  return {
-    days: indices.map(index => days[index]),
-    items: Object.fromEntries(Object.entries(items).map(([id, series]) => [
-      id, indices.map(index => price(series?.[index]?.[column])),
-    ])),
-  };
-}
-
-function refreshMarketHistory(saved) {
-  historyRequest ??= (async () => {
-    let history = saved?.value ?? null;
-    try {
-      const response = await fetch(HISTORY_URL, { signal: AbortSignal.timeout(12_000) });
-      if (!response.ok) throw new Error(`Umbral Market returned HTTP ${response.status}.`);
-      history = normalizeHistory(await response.json());
-    } catch {
-      // Reuse any daily prices still in the window if the history feed is temporarily unavailable.
-    }
-    writeCache(HISTORY_KEY, history);
-    return history;
-  })().finally(() => { historyRequest = null; });
-  return historyRequest;
-}
-
-export async function getMarketHistory() {
-  const saved = readCache(HISTORY_KEY);
-  return isFresh(saved, HISTORY_TTL) ? saved.value : refreshMarketHistory(saved);
-}
-
-function marketValues(history, ids) {
-  const values = new Map();
-  if (!history) return values;
-  const indices = recentDays(history.days);
-  for (const id of ids) {
-    const daily = history.items[id];
-    if (!daily) continue;
-    const prices = indices.map(index => daily[index]).filter(value => value !== null);
-    if (prices.length) values.set(id, Math.round(prices.reduce((sum, value) => sum + value, 0) / prices.length));
+  const daily = {};
+  for (const [id, series] of Object.entries(items)) {
+    if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0 || !Array.isArray(series)) continue;
+    const values = indices.map(index => price(series[index]?.[column]));
+    if (values.some(value => value !== null)) daily[id] = values;
   }
-  return values;
+  if (!Object.keys(daily).length) throw new Error('Umbral Market returned no recent daily prices.');
+  return { ts, days: indices.map(index => days[index]), items: daily };
 }
 
-function marketResult(snapshot, cached, stale, values) {
-  const quotes = new Map(snapshot.entries);
-  for (const [id, quote] of quotes) {
-    // Older browser caches contain Forever AH's longer-window estimate.
-    if (Object.hasOwn(quote, 'market')) {
-      const { market, ...current } = quote;
-      quotes.set(id, current);
-    }
-  }
-  for (const [id, market] of values) quotes.set(id, { ...quotes.get(id), market });
-  return { quotes, updatedAt: snapshot.updatedAt, cached, stale };
-}
-
-function olderTimestamp(first, second) {
-  if (!Number.isFinite(Date.parse(second))) return first;
-  return first === null || Date.parse(second) < Date.parse(first) ? second : first;
-}
-
-function savedQuotes(stored, ids) {
-  const snapshots = isFresh(stored, FALLBACK_TTL) ? [stored] : LEGACY_MARKET_KEYS.map(readCache)
-    .filter(cached => isFresh(cached, FALLBACK_TTL))
-    .sort((a, b) => a.savedAt - b.savedAt);
-  const needed = new Set(ids);
+function marketResult({ items, history }, cached, failed = []) {
   const quotes = new Map();
-  let updatedAt = null;
-  for (const { value } of snapshots) {
-    // A later snapshot can also tell us that a formerly priced item has no quote.
-    for (const id of value.ids.split(',')) quotes.delete(Number(id));
-    const entries = value.entries.filter(([id]) => needed.has(id));
-    for (const [id, quote] of entries) quotes.set(id, quote);
-    if (entries.length) updatedAt = olderTimestamp(updatedAt, value.updatedAt);
+  for (const [id, lowest, soldPerDay] of items?.entries ?? []) {
+    quotes.set(id, { lowest, soldPerDay });
   }
-  return { entries: [...quotes], updatedAt };
+  if (history) {
+    // Re-evaluate the window on cache hits, including across UTC midnight.
+    const indices = recentDays(history.days);
+    for (const [key, daily] of Object.entries(history.items)) {
+      const prices = indices.map(index => daily[index]).filter(value => value !== null);
+      if (!prices.length) continue;
+      const id = Number(key);
+      const market = Math.round(prices.reduce((sum, value) => sum + value, 0) / prices.length);
+      quotes.set(id, { ...quotes.get(id), market });
+    }
+  }
+  const updatedAt = new Date((items?.ts ?? history.ts) * 1_000).toISOString();
+  return { quotes, updatedAt, history, hasBuyouts: Boolean(items), cached, failed };
 }
 
-export async function getMarket(catalogs, { force = false, onUpdate, saveSnapshot = true } = {}) {
-  // Keep the first catalog's IDs first for progressive display. Cache identity ignores that order.
-  const ids = [...new Set(catalogs.flatMap(itemIds))];
-  const idList = [...ids].sort((a, b) => a - b).join(',');
-  const stored = readCache(MARKET_KEY);
-  const fresh = stored?.value?.ids === idList && isFresh(stored, MARKET_TTL);
+export async function getMarket({ force = false, onUpdate } = {}) {
+  const snapshot = readCache();
+  const { items, history, checkedAt } = snapshot;
+  const saved = items || history ? marketResult(snapshot, true) : null;
+  const complete = items && history && items.ts === snapshot.latest && history.ts === snapshot.latest;
+  if (!force && complete && Date.now() - checkedAt < MARKET_TTL) return saved;
+  if (saved) onUpdate?.(saved);
 
-  const savedHistory = readCache(HISTORY_KEY);
-  let values = marketValues(savedHistory?.value, ids);
-  const historyReady = ids.length && !isFresh(savedHistory, HISTORY_TTL)
-    ? getMarketHistory().then(history => { values = marketValues(history, ids); })
-    : null;
-
-  if (!force && fresh) {
-    await historyReady;
-    return marketResult(stored.value, true, false, values);
-  }
-
-  const previous = savedQuotes(stored, ids);
-  const quotes = new Map(previous.entries);
-  const total = Math.ceil(ids.length / MAX_IDS);
-  let updatedAt = null;
-  let result = { quotes, updatedAt, cached: false, stale: false };
-
-  if (previous.entries.length && total > 0) {
-    onUpdate?.(marketResult(previous, true, !fresh, values), { completed: 0, total });
-  }
-
-  for (let batch = 0; batch < total; batch++) {
-    const chunk = ids.slice(batch * MAX_IDS, (batch + 1) * MAX_IDS);
-    const data = await request(`/v1/houses/${AUCTION_HOUSE_KEY}/market?ids=${chunk.join(',')}&limit=${MAX_IDS}`);
-    if (!Array.isArray(data?.rows) || data.total > data.rows.length) {
-      throw new Error('Forever AH returned an incomplete market snapshot.');
+  // The house list is small. Only download the full feeds for a new scan or to fill a gap.
+  let latest = snapshot.latest;
+  if (saved) {
+    try {
+      latest = Math.max(latest, await load('houses?region=eu', latestTimestamp));
+    } catch (error) {
+      if (complete) throw error;
+      // The missing feed can still recover without the scan time.
     }
-
-    const requested = new Set(chunk);
-    for (const id of requested) quotes.delete(id);
-    for (const row of data.rows) {
-      if (requested.has(row.item.item_id)) quotes.set(row.item.item_id, normalizeQuote(row));
-    }
-    updatedAt = olderTimestamp(updatedAt, data.as_of);
-
-    const completed = batch + 1;
-    if (completed === total) await historyReady;
-    const carriesPrevious = previous.entries.length > 0 && completed < total;
-    result = marketResult({
-      entries: quotes,
-      updatedAt: carriesPrevious ? olderTimestamp(updatedAt, previous.updatedAt) : updatedAt,
-    }, false, carriesPrevious && !fresh, values);
-    onUpdate?.(result, { completed, total });
   }
-
-  if (saveSnapshot) writeCache(MARKET_KEY, { ids: idList, entries: [...quotes], updatedAt });
-  return result;
+  const needed = Object.keys(feeds).filter(key => !snapshot[key] || snapshot[key].ts < latest);
+  let received = 0;
+  await Promise.all(needed.map(async key => {
+    const { path, normalize } = feeds[key];
+    let feed;
+    try {
+      feed = await load(path, normalize);
+    } catch {
+      // Keep any saved data. The timestamp comparison below identifies feeds to retry.
+      return;
+    }
+    if (!snapshot[key] || feed.ts > snapshot[key].ts) {
+      snapshot[key] = feed;
+      received++;
+      if (!saved && received === 1 && needed.length > 1) onUpdate?.(marketResult(snapshot, false));
+    }
+  }));
+  if (!saved && !received) throw new Error('Umbral Market prices are unavailable.');
+  // The two endpoints can roll over at slightly different times.
+  latest = Math.max(latest, snapshot.items?.ts ?? 0, snapshot.history?.ts ?? 0);
+  const failed = Object.keys(feeds).filter(key => snapshot[key]?.ts !== latest);
+  snapshot.checkedAt = Date.now();
+  snapshot.latest = latest;
+  writeCache(snapshot);
+  return received ? marketResult(snapshot, false, failed) : { ...saved, failed };
 }
 
 function auctionQuote(quote, basis) {

@@ -2,7 +2,7 @@ import itemIconFiles from './item-icons.mjs';
 import { ITEM_QUALITIES } from './item-qualities.mjs';
 import { buildLevelingPlans, chooseLevelingPlan, estimateLevelingVendorSales, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingCraft, priceLevelingPlan } from './leveling.mjs';
 import { getLevelingRoutes, LEVELING_PATHS } from './leveling-routes.mjs';
-import { AUCTION_HOUSE_KEY, getEconomics, getMarket, getMarketHistory, MARKET_TTL } from './market.mjs';
+import { AUCTION_HOUSE_KEY, getEconomics, getMarket, MARKET_TTL } from './market.mjs';
 import { getMarginHistory } from './margins.mjs';
 import { renderMarginChart } from './margin-chart.mjs';
 import { createMaterialPlanner } from './materials.mjs';
@@ -15,6 +15,7 @@ const html = value => String(value ?? '').replace(/[&<>"']/g, char => ({
 })[char]);
 const integer = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 const decimal = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const compactVolume = new Intl.NumberFormat(undefined, { notation: 'compact', maximumSignificantDigits: 3 });
 const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 });
 const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
@@ -56,10 +57,7 @@ const state = {
   levelingStep: null,
   market: null,
   marketLoading: false,
-  marketHistory: null,
-  historyLoading: false,
   marginStrategy: 'cheapest',
-  marketNeedsRetry: false,
   nextMarketCheckAt: 0,
   basis: preferences.basis === 'lowest' ? 'lowest' : 'market',
   fee: Number.isFinite(savedFee) && savedFee >= 0 && savedFee <= 1 ? savedFee : 0.05,
@@ -103,7 +101,9 @@ function money(value, signed = false) {
   const parts = [[gold, 'gold', 'g'], [silver, 'silver', 's'], [copper, 'copper', 'c']];
   const visible = parts.filter(([amount, type]) => amount || (!absolute && type === 'copper'));
   const readable = `${value < 0 ? 'minus ' : signed && value > 0 ? 'plus ' : ''}${visible.map(([amount, type]) => `${amount} ${type}`).join(', ')}`;
-  return `<span class="price" aria-label="${readable}"><span aria-hidden="true">${sign}${visible.map(([amount, type, symbol]) => `<span class="amount">${integer.format(amount)}</span><span class="coin ${type}">${symbol}</span>`).join('')}</span></span>`;
+  const amounts = visible.map(([amount, type, symbol], index) =>
+    `<span class="amount">${index === 0 ? sign : ''}${integer.format(amount)}<span class="coin ${type}">${symbol}</span></span>`);
+  return `<span class="price" aria-label="${readable}"><span aria-hidden="true">${amounts.join(' ')}</span></span>`;
 }
 
 function categoryOf(recipe) { return recipe.category || 'Other'; }
@@ -157,14 +157,19 @@ function rebuildEntries() {
     const opportunity = getOpportunity(buy.profit, craftProfit, buy.soldPerDay, cheapestProfit);
     return { recipe, buy, craft, craftProfit, cheapest, cheapestProfit, opportunity };
   });
-  const available = state.entries.filter(entry => !isLegacy(entry.recipe));
-  $('total-count').textContent = state.catalog ? integer.format(available.length) : '—';
-  $('priced-count').textContent = state.market ? integer.format(available.filter(hasProfitEstimate).length) : '—';
-  $('profit-count').textContent = state.market ? integer.format(available.filter(isProfitable).length) : '—';
+  renderSummary();
   updateSettingsLabel();
   renderRows();
   renderLevelingPrices(planMaterials);
   if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
+}
+
+function renderSummary() {
+  const available = state.includeLegacy ? state.entries : state.entries.filter(entry => !isLegacy(entry.recipe));
+  $('total-count').textContent = state.catalog ? integer.format(available.length) : '—';
+  const ready = state.market && state.catalog;
+  $('priced-count').textContent = ready ? integer.format(available.filter(hasProfitEstimate).length) : '—';
+  $('profit-count').textContent = ready ? integer.format(available.filter(isProfitable).length) : '—';
 }
 
 function compareEntries(left, right) {
@@ -200,7 +205,14 @@ function strategyCell(cost, profit) {
 }
 
 function dailyVolume(value) {
+  if (value > 0 && value < 0.01) return `&lt;${decimal.format(0.01)}`;
   return Number.isFinite(value) ? decimal.format(value) : '—';
+}
+
+function volumeCell(value) {
+  const full = dailyVolume(value);
+  if (!(value >= 10)) return `<td class="volume-column">${full}</td>`;
+  return `<td class="volume-column" title="${full}" aria-label="${full}"><span class="volume-full">${full}</span><span class="volume-short">${compactVolume.format(value)}</span></td>`;
 }
 
 function formatOpportunity({ score, method }) {
@@ -227,7 +239,7 @@ function renderRows() {
     return `<tr data-id="${html(recipe.id)}">
       <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${itemIcon(recipe.itemId, recipe.quality)}<span>${recipeLabel(recipe)}<span class="item-sub">${html(notes.join(' · '))}</span>${score}</span></button></td>
       <td class="skill-column">${recipe.skill == null ? '—' : integer.format(recipe.skill)}</td>
-      <td class="sale-column">${money(buy.revenue)}</td><td class="volume-column">${dailyVolume(buy.soldPerDay)}</td>
+      <td class="sale-column">${money(buy.revenue)}</td>${volumeCell(buy.soldPerDay)}
       ${strategyCell(buy.cost, buy.profit)}${strategyCell(craft.cost, craftProfit)}${strategyCell(cheapest.cost, cheapestProfit)}
       <td class="open-column" aria-hidden="true"><span class="chevron"></span></td></tr>`;
   }).join('') || '<tr><td class="table-empty" colspan="8">No recipes match the current filters.</td></tr>';
@@ -544,11 +556,10 @@ function renderLevelingPrices(planMaterials) {
   const quotes = state.market?.quotes;
   const inventory = preferences.levelingInventory?.[profession];
   const totals = new Map(state.levelingRoutes.map(route => {
-    const { plan, price } = chooseLevelingPlan(route.plans, quotes, state.basis);
+    const { plan, price: cost } = chooseLevelingPlan(route.plans, quotes, state.basis, inventory);
     if (plan !== route.plan) updateLevelingPlan(route, plan);
     $(`leveling-route-count-${route.key}`).textContent =
       `${integer.format(plan.recipeCount)} recipes · ≈${integer.format(plan.craftCount)} crafts`;
-    const cost = inventory ? priceLevelingPlan(plan, quotes, state.basis, inventory) : price;
     const sale = estimateLevelingVendorSales(plan);
     const netCost = cost.total !== null && sale.total !== null ? cost.total - sale.total : null;
     return [route.key, { cost, sale, netCost }];
@@ -734,7 +745,7 @@ function renderDetails(id) {
   const saleBasis = saleSource ? ` <small class="muted">(${SOURCE_NAMES[saleSource]})</small>` : '';
   const demand = dailyVolume(soldPerDay);
   const score = formatOpportunity(opportunity);
-  const margin = getMarginHistory(recipe, state.catalog.recipes, state.marketHistory, {
+  const margin = getMarginHistory(recipe, state.catalog.recipes, state.market?.history, {
     fee: state.fee, strategy: state.marginStrategy,
   });
 
@@ -743,14 +754,14 @@ function renderDetails(id) {
     <div class="detail-title">${itemIcon(recipe.itemId, recipe.quality)}<div><h2 id="recipe-title">${marketItemName(recipe.itemId, recipe.name, recipe.quality)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
     ${warnings.map(warning => `<p class="detail-reason">${warning}</p>`).join('')}
     ${comparison(entry)}
-    ${renderMarginChart(margin, { fee: state.fee, strategy: state.marginStrategy, loading: state.historyLoading, money })}
+    ${renderMarginChart(margin, { fee: state.fee, strategy: state.marginStrategy, loading: loading && !state.market?.history, money })}
     ${reason === 'non-item' ? '' : `<dl class="detail-list">
       ${detailLine(`Sale price per item${saleBasis}`, money(salePrice))}
       ${detailLine('Gross sale value', money(revenue))}
       ${detailLine(`Auction cut (${decimal.format(state.fee * 100)}%)`, money(fee))}
       ${detailLine('Net sale proceeds', money(net))}
     </dl>
-    <p class="detail-meta">Estimated sales/day ${demand}${score ? ` · Opportunity ${html(score)}` : ''}</p>`}
+    <p class="detail-meta">Est. EU average sales/day ${demand}${score ? ` · Opportunity ${html(score)}` : ''}</p>`}
     <h3 class="detail-heading">Cheapest materials</h3>
     ${materials ? `<ul class="material-list">${materials}</ul>` : '<p class="muted">No item reagents listed in the game data.</p>'}
     ${craft.usedCrafting ? `<details class="craft-breakdown" data-step="craft-materials"><summary>Craft materials</summary>
@@ -758,7 +769,7 @@ function renderDetails(id) {
       <ul class="material-list">${materialPlan(craft, 'craft')}</ul></details>` : ''}
     ${recipe.station ? `<p class="detail-meta">Crafting station · ${html(recipe.station)}</p>` : ''}
     ${recipe.tools?.length ? `<p class="detail-meta">Required tools · ${html(recipe.tools.join(', '))}</p>` : ''}
-    <p class="detail-foot">Craft estimates assume you know the recipe and can use its station and cooldown. Available stacks can affect purchase costs. Estimated sales/day can include cancelled listings. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>.</p>`);
+    <p class="detail-foot">Craft estimates assume you know the recipe and can use its station and cooldown. Available stacks can affect purchase costs. TradeSkillMaster estimates daily sales for an average EU auction house. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>.</p>`);
   return true;
 }
 
@@ -767,74 +778,55 @@ function marketDate(market) {
   return Number.isFinite(time) ? timestamp.format(time) : '';
 }
 
-async function loadMarginHistory() {
-  if (state.historyLoading) return;
-  state.historyLoading = true;
-  state.marketHistory = await getMarketHistory();
-  state.historyLoading = false;
-  if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
+function showMarket(market) {
+  const alreadyShown = state.market?.quotes === market.quotes;
+  state.market = market;
+  if (!alreadyShown) rebuildEntries();
+  else if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
+}
+
+function marketStatus(market, unchanged, aged) {
+  const date = marketDate(market);
+  if (!market.history) return 'History unavailable · Using lowest buyouts';
+  if (!market.hasBuyouts) return 'Buyouts and EU sales unavailable · Five-day prices only';
+  if (market.failed.length === 2) return `Showing saved prices from ${date} · Retrying…`;
+  if (market.failed.includes('history')) return `Buyouts from ${date} · History is behind`;
+  if (market.failed.includes('items')) return `Buyouts and EU sales are behind · ${date}`;
+  if (aged) return `Older market snapshot · ${date}`;
+  return unchanged ? `No newer auction snapshot · ${date}` : `Market snapshot · ${date}`;
 }
 
 async function loadMarket(force = false) {
   if (state.marketLoading || (!force && Date.now() < state.nextMarketCheckAt)) return;
   state.marketLoading = true;
-  const previousTimestamp = state.market?.updatedAt;
+  const previous = state.market;
   let nextCheck = MARKET_TTL;
-  let completed = 0;
-  let total = 0;
   $('refresh').disabled = true;
   $('refresh').setAttribute('aria-busy', 'true');
-  setStatus(state.market ? 'Updating auction prices…' : 'Loading auction prices…', 'loading');
-  void loadMarginHistory();
+  setStatus(previous ? 'Checking for new auction prices…' : 'Loading auction prices…', 'loading');
 
   try {
-    const order = [profession, ...[...PROFESSIONS.keys()].filter(id => id !== profession)];
-    const catalogs = await Promise.allSettled(order.map(async id => {
-      const { recipes } = await loadCatalog(id);
-      const extraItemIds = levelingPaths.get(id).flatMap(path => [
-        ...(path.tools ?? []),
-        ...path.steps.flatMap(step => step.unlock?.items ?? []),
-      ].filter(item => !item.vendorOnly).map(item => item.id));
-      return { recipes, extraItemIds };
-    }));
-    const available = catalogs.flatMap(catalog => catalog.status === 'fulfilled' ? [catalog.value] : []);
-    if (!available.length) throw catalogs[0].reason;
-    const complete = available.length === order.length;
-    if (!complete) nextCheck = MARKET_RETRY_INTERVAL;
-    const market = await getMarket(available, {
-      force: force || state.marketNeedsRetry,
-      saveSnapshot: complete,
-      onUpdate(snapshot, progress) {
-        ({ completed, total } = progress);
-        if (completed === total) return;
-        state.market = snapshot;
-        if (completed === 0) {
-          const date = marketDate(snapshot);
-          setStatus(`Showing saved prices${date ? ` from ${date}` : ''} · Updating…`, 'loading');
-        } else {
-          setStatus(`Updating auction prices · ${completed} of ${total} batches`, 'loading');
-        }
-        rebuildEntries();
+    const market = await getMarket({
+      // The visible-tab timer already handles backoff, including retries after a manual check.
+      force: force || Boolean(previous),
+      onUpdate(snapshot) {
+        if (previous && snapshot.cached) return;
+        const message = snapshot.cached ? `Showing saved prices from ${marketDate(snapshot)} · Checking for updates…`
+          : snapshot.hasBuyouts ? 'Buyouts loaded · Loading five-day prices…'
+            : 'Five-day prices loaded · Loading buyouts and EU sales…';
+        setStatus(message, 'loading');
+        showMarket(snapshot);
       },
     });
-    state.marketNeedsRetry = false;
-    state.market = market;
-    const date = marketDate(market);
+    if (market.failed.length) nextCheck = MARKET_RETRY_INTERVAL;
     const aged = Date.now() - Date.parse(market.updatedAt) > 3 * 60 * 60_000;
-    if (market.stale || aged) setStatus(`Older market snapshot${date ? ` · ${date}` : ''}`, 'stale');
-    else if (force && date && previousTimestamp === market.updatedAt) setStatus(`No newer auction snapshot · ${date}`, 'ready');
-    else setStatus(date ? `Market snapshot · ${date}` : 'Market prices loaded', 'ready');
-    rebuildEntries();
+    const unchanged = force && previous?.updatedAt === market.updatedAt && market.cached;
+    setStatus(marketStatus(market, unchanged, aged), market.failed.length || aged ? 'stale' : 'ready');
+    showMarket(market);
   } catch (error) {
-    state.marketNeedsRetry = true;
     nextCheck = MARKET_RETRY_INTERVAL;
-    const reason = error.status === 503 ? 'Forever AH is busy' :
-      error.status === 429 ? 'Forever AH is limiting requests' :
-      error.name === 'TimeoutError' ? 'Forever AH timed out' : 'Couldn’t refresh auction prices';
     const date = state.market && marketDate(state.market);
-    if (completed > 0) setStatus(`${reason} · ${completed} of ${total} price batches updated`, 'error');
-    else if (state.market) setStatus(`${reason} · Showing saved prices${date ? ` from ${date}` : ''}`, 'error');
-    else setStatus(`${reason} · Retrying automatically`, 'error');
+    setStatus(date ? `Couldn’t refresh · Showing prices from ${date}` : 'Prices unavailable · Retrying automatically', 'error');
     if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
     console.warn(error);
   } finally {
@@ -942,7 +934,7 @@ $('clear-ranges').addEventListener('click', () => { rangeForm.reset(); updateRan
 $('search').addEventListener('input', event => { state.query = event.target.value.trim().toLowerCase(); resetPage(); });
 $('category').addEventListener('change', event => { state.category = event.target.value; resetPage(); });
 $('profit-filter').addEventListener('change', event => { state.profitFilter = event.target.value; resetPage(); });
-$('include-legacy').addEventListener('change', event => { state.includeLegacy = event.target.checked; resetPage(); });
+$('include-legacy').addEventListener('change', event => { state.includeLegacy = event.target.checked; renderSummary(); resetPage(); });
 $('refresh').addEventListener('click', () => loadMarket(true));
 $('prev').addEventListener('click', () => { state.page -= 1; renderRows(); $('ledger').scrollIntoView({ block: 'start' }); });
 $('next').addEventListener('click', () => { state.page += 1; renderRows(); $('ledger').scrollIntoView({ block: 'start' }); });
@@ -1127,7 +1119,7 @@ async function selectProfession() {
   $('profession-title').textContent = name;
   $('profession-title').closest('.profession').dataset.profession = profession;
   $('skill-legend').textContent = `${name} skill`;
-  $('recipe-caption').textContent = `${name} opportunity scores, estimated sales per day, material costs, and net profit`;
+  $('recipe-caption').textContent = `${name} opportunity scores, estimated EU average sales per day, material costs, and net profit`;
   for (const link of professionLinks) {
     if (link.dataset.profession === profession) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');

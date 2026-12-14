@@ -237,10 +237,10 @@ export function priceLevelingCraft(step, materials, inventory, planner) {
   return { ...plan, reagents, cost: totalCraftCost(reagents), missingReagents: reagents.filter(line => line.cost === null) };
 }
 
-export function chooseLevelingPlan(plans, quotes, basis) {
+export function chooseLevelingPlan(plans, quotes, basis, inventory) {
   let best;
   for (const plan of plans) {
-    const price = priceLevelingPlan(plan, quotes, basis);
+    const price = priceLevelingPlan(plan, quotes, basis, inventory);
     // Unknown prices cancel out only when both plans need exactly the same unpriced supplies.
     const unpriced = price.materials.filter(item => item.cost === null)
       .map(({ id, quantity }) => `${id}×${quantity}`).sort().join(',');
