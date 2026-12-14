@@ -152,10 +152,16 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-within { background: #29222d; }
 .strategy-cost { color: var(--muted); font-size: .8rem; }
 .recipe-button { display: flex; align-items: center; gap: .75rem; text-align: left; padding: 0; border: 0; background: transparent; max-width: 100%; }
 .recipe-button:hover .item-name { color: var(--gold); }
+.recipe-button:hover .item-rarity { text-decoration: underline; }
 .item-name { display: block; font-size: .93rem; line-height: 1.25; font-weight: 700; }
 .item-sub { display: block; font-size: .78rem; color: var(--quiet); margin-top: .1rem; }
 .item-opportunity { display: block; color: var(--gold); font-variant-numeric: tabular-nums; font-size: .78rem; margin-top: .15rem; overflow-wrap: anywhere; }
-.item-icon { display: block; flex: 0 0 auto; width: var(--item-icon-size, 35px); height: var(--item-icon-size, 35px); overflow: hidden; border: 1px solid #554758; background: var(--raised); border-radius: 6px; }
+[data-quality='1'] { --item-rarity-color: #fff; }
+[data-quality='2'] { --item-rarity-color: #69df4a; }
+[data-quality='3'] { --item-rarity-color: #60aaff; }
+[data-quality='4'] { --item-rarity-color: #c78dff; }
+.item-rarity { color: var(--item-rarity-color); }
+.item-icon { display: block; flex: 0 0 auto; width: var(--item-icon-size, 35px); height: var(--item-icon-size, 35px); overflow: hidden; border: 1px solid var(--item-rarity-color, #554758); background: var(--raised); border-radius: 6px; }
 .item-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price strong { font-weight: 700; }

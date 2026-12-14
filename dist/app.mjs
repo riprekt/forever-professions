@@ -1,4 +1,5 @@
 import itemIconFiles from './item-icons.mjs';
+import { ITEM_QUALITIES } from './item-qualities.mjs';
 import { buildLevelingPlans, chooseLevelingPlan, estimateLevelingVendorSales, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingCraft, priceLevelingPlan } from './leveling.mjs';
 import { getLevelingRoutes, LEVELING_PATHS } from './leveling-routes.mjs';
 import { AUCTION_HOUSE_KEY, getEconomics, getMarket, getMarketHistory, MARKET_TTL } from './market.mjs';
@@ -30,6 +31,7 @@ const levelingPaths = new Map([...PROFESSIONS.keys()].map(id => [id, getLeveling
 const catalogRequests = new Map();
 let profession;
 const SOURCE_NAMES = { vendor: 'Vendor', market: '5-day market value', lowest: 'Lowest buyout' };
+const ITEM_RARITIES = new Map([[1, 'Common'], [2, 'Uncommon'], [3, 'Rare'], [4, 'Epic']]);
 const OPPORTUNITY_METHOD_NAMES = { buy: 'Buy', craft: 'Craft', cheapest: 'Cheapest', either: 'Buy or Craft' };
 const sortValue = {
   skill: entry => entry.recipe.skill,
@@ -110,10 +112,22 @@ function isLegacy(recipe) {
   return recipe.legacy === true || recipe.seasonOfDiscovery === true || recipe.availability === 'legacy';
 }
 
-function itemIcon(itemId) {
+function itemLabel(itemId, name, quality = ITEM_QUALITIES[itemId]) {
+  const label = html(name);
+  const rarity = ITEM_RARITIES.get(quality);
+  if (!(itemId > 0) || !rarity) return label;
+  return `<span class="item-rarity" data-quality="${quality}" title="${rarity}">${label}<span class="sr-only"> (${rarity})</span></span>`;
+}
+
+function recipeLabel(recipe) {
+  return `<span class="item-name">${itemLabel(recipe.itemId, recipe.name, recipe.quality)}</span>`;
+}
+
+function itemIcon(itemId, quality = ITEM_QUALITIES[itemId]) {
   const file = itemIconFiles[itemId];
   const image = file ? `<img src="https://static.icy-veins.com/wp/static/icydb/wowf/icons/${file}.webp" alt="" decoding="async" loading="lazy">` : '';
-  return `<span class="item-icon" aria-hidden="true">${image}</span>`;
+  const rarity = itemId > 0 && ITEM_RARITIES.has(quality) ? ` data-quality="${quality}"` : '';
+  return `<span class="item-icon"${rarity} aria-hidden="true">${image}</span>`;
 }
 
 function updateSettingsLabel() {
@@ -211,7 +225,7 @@ function renderRows() {
     else if (buy.reason === 'bound') notes.push('Bound');
     const score = opportunity.score > 0 ? `<span class="item-opportunity">Score ${html(formatOpportunity(opportunity))}</span>` : '';
     return `<tr data-id="${html(recipe.id)}">
-      <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${itemIcon(recipe.itemId)}<span><span class="item-name">${html(recipe.name)}</span><span class="item-sub">${html(notes.join(' · '))}</span>${score}</span></button></td>
+      <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${itemIcon(recipe.itemId, recipe.quality)}<span>${recipeLabel(recipe)}<span class="item-sub">${html(notes.join(' · '))}</span>${score}</span></button></td>
       <td class="skill-column">${recipe.skill == null ? '—' : integer.format(recipe.skill)}</td>
       <td class="sale-column">${money(buy.revenue)}</td><td class="volume-column">${dailyVolume(buy.soldPerDay)}</td>
       ${strategyCell(buy.cost, buy.profit)}${strategyCell(craft.cost, craftProfit)}${strategyCell(cheapest.cost, cheapestProfit)}
@@ -270,11 +284,11 @@ function craftingTime(seconds) {
 }
 
 function craftSteps(reagent, parent = '') {
-  return reagent.crafts.map(step => craftStep(step, `${parent}${reagent.id}.${step.recipeId}`)).join('');
+  return reagent.crafts.map(step => craftStep(step, reagent.id, `${parent}${reagent.id}.${step.recipeId}`)).join('');
 }
 
-function marketItemName(id, name) {
-  const label = html(name || `Item ${id}`);
+function marketItemName(id, name, quality) {
+  const label = itemLabel(id, name || `Item ${id}`, quality);
   if (!Number.isSafeInteger(id) || id <= 0) return label;
   return `<a class="market-item-link" href="https://umbralmarket.com/forever/item/${id}" target="_blank" rel="noopener">${label}</a>`;
 }
@@ -285,19 +299,19 @@ function reagentLabel(reagent) {
 
 function levelingPreparations(preparations) {
   return preparations.map(item => `
-    ${item.training ? `<p class="leveling-source">Train ${html(item.name)} at skill ${item.training.skill} · ${money(item.training.fee)}</p>` : ''}
+    ${item.training ? `<p class="leveling-source">Train ${itemLabel(item.id, item.name)} at skill ${item.training.skill} · ${money(item.training.fee)}</p>` : ''}
     <p class="leveling-reagents leveling-prep">Craft ${reagentLabel(item)}</p>`).join('');
 }
 
 function levelingStep({ from, to, yellow, recipe, crafts, materials, preparations, unlock, fee, alreadyLearned }) {
   const source = unlock
-    ? `${html(unlock.source)} · <a href="${html(unlock.link)}" target="_blank" rel="noopener">${html(unlock.items[0].name)}</a>`
+    ? `${html(unlock.source)} · <a href="${html(unlock.link)}" target="_blank" rel="noopener">${itemLabel(unlock.items[0].id, unlock.items[0].name)}</a>`
     : fee ? `Trainer · ${money(fee)}` : alreadyLearned ? 'Learned earlier in this route' : 'Learned with profession';
   return `<li class="leveling-step" data-leveling-step="${from}">
     <button type="button" class="leveling-skill" id="leveling-step-${from}" aria-label="Ingredients for skill ${from} to ${to}" aria-controls="leveling-materials" aria-pressed="false">${from}–${to}</button>
     <div>
       <div class="leveling-recipe">
-        <button type="button" class="recipe-button" data-leveling-recipe="${recipe.id}">${itemIcon(recipe.itemId)}<span class="item-name">${html(recipe.name)}</span></button>
+        <button type="button" class="recipe-button" data-leveling-recipe="${recipe.id}">${itemIcon(recipe.itemId, recipe.quality)}${recipeLabel(recipe)}</button>
         <span class="leveling-crafts">${to > yellow ? '≈' : ''}${integer.format(crafts)} crafts</span>
       </div>
       <p class="leveling-source">${source}${recipe.station ? ` · ${html(recipe.station)}` : ''}</p>
@@ -658,7 +672,7 @@ function renderCraftDetails(container, contents) {
   if (focused?.id === 'margin-strategy') container.querySelector('#margin-strategy')?.focus({ preventScroll: true });
 }
 
-function craftStep(step, key) {
+function craftStep(step, itemId, key) {
   const requirements = [];
   if (step.batches > 1 && step.cooldownSeconds) requirements.push(`${integer.format(step.batches)} crafts`);
   if (step.skill != null) requirements.push(`Skill ${integer.format(step.skill)}`);
@@ -675,7 +689,7 @@ function craftStep(step, key) {
         <span class="leveling-need"><span class="leveling-stock-label">Need</span> ${integer.format(need)}</span></li>`
       : `<li>${material}${craftSteps(reagent, `${key}.`)}</li>`;
   }).join('');
-  return `<div class="craft-step"><details data-step="${html(key)}"><summary>Make ${integer.format(step.quantity)} ${html(step.name)} · ${money(step.cost)}</summary>
+  return `<div class="craft-step"><details data-step="${html(key)}"><summary>Make ${integer.format(step.quantity)} ${itemLabel(itemId, step.name)} · ${money(step.cost)}</summary>
     ${inputs ? `<ul>${inputs}</ul>` : ''}</details>
     ${requirements.length ? `<p>${html(requirements.join(' · '))}</p>` : ''}</div>`;
 }
@@ -726,7 +740,7 @@ function renderDetails(id) {
 
   const detail = $('recipe-detail');
   renderCraftDetails(detail, `
-    <div class="detail-title">${itemIcon(recipe.itemId)}<div><h2 id="recipe-title">${marketItemName(recipe.itemId, recipe.name)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
+    <div class="detail-title">${itemIcon(recipe.itemId, recipe.quality)}<div><h2 id="recipe-title">${marketItemName(recipe.itemId, recipe.name, recipe.quality)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
     ${warnings.map(warning => `<p class="detail-reason">${warning}</p>`).join('')}
     ${comparison(entry)}
     ${renderMarginChart(margin, { fee: state.fee, strategy: state.marginStrategy, loading: state.historyLoading, money })}
