@@ -72,6 +72,10 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        env:
+          # Remove when deploy-pages stops importing Node's built-in punycode module.
+          # https://github.com/actions/deploy-pages/issues/434
+          NODE_OPTIONS: --disable-warning=DEP0040
         with:
           artifact_name: ${{ needs.build.outputs.artifact_name }}
       - name: Announce deployment on Discord
