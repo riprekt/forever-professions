@@ -1070,7 +1070,7 @@ document.addEventListener('keydown', event => {
   $('search').focus();
 });
 
-$('opportunity-formula').textContent = `Score = best positive net profit in gold × estimated sales/day ÷ (estimated sales/day + ${OPPORTUNITY_HALF_WEIGHT_VOLUME}).`;
+$('opportunity-formula').textContent = `Base score = best positive net profit in gold × sales/day ÷ (sales/day + ${OPPORTUNITY_HALF_WEIGHT_VOLUME}).`;
 $('opportunity-weight').textContent = `At ${OPPORTUNITY_HALF_WEIGHT_VOLUME} estimated sales per day, profit gets half weight. The label shows which sourcing method gives that profit.`;
 
 const professionLinks = document.querySelectorAll('.site-nav [data-profession]');

@@ -41,3 +41,21 @@ test('a frequently sold craft can outrank a higher margin with fewer sales', () 
   assert.equal(frequent.score, 0.75);
   assert.ok(frequent.score > infrequent.score);
 });
+
+test('a rarely sold Bottomless Bag ranks below modest profits on regularly sold bags', () => {
+  const bottomless = getOpportunity(1_469_501, 7_560_109, 0.04);
+  const redMageweave = getOpportunity(317, 1_152, 188.97);
+  const runecloth = getOpportunity(-1_012, 613, 29.5);
+
+  assert.equal(bottomless.method, 'craft');
+  assert.ok(bottomless.score > 0 && bottomless.score < 0.01);
+  assert.ok(bottomless.score < redMageweave.score);
+  assert.ok(bottomless.score < runecloth.score);
+});
+
+test('the extra sales penalty tapers off at one sale per day', () => {
+  const score = volume => getOpportunity(10_000, null, volume).score;
+  assert.equal(score(0.5), 0.5 / 10.5 * 0.25);
+  assert.equal(score(1), 1 / 11);
+  assert.equal(score(2), 2 / 12);
+});
