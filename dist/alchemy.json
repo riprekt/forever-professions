@@ -47,6 +47,10 @@
     {
       "name": "Hearthproof vendor price observations",
       "url": "https://hearthproof.com/ledger/"
+    },
+    {
+      "name": "Blizzard December 11, 2026 live consumables hotfix (Alchemy reagent overrides)",
+      "url": "https://us.forums.blizzard.com/en/wow/t/adjustments-to-consumables-are-now-live-december-11/2447585"
     }
   ],
   "recipes": [
@@ -2193,7 +2197,7 @@
         {
           "id": 8836,
           "name": "Arthas' Tears",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 8831,
@@ -2446,12 +2450,12 @@
         {
           "id": 8839,
           "name": "Blindweed",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 8836,
           "name": "Arthas' Tears",
-          "quantity": 2
+          "quantity": 1
         },
         {
           "id": 8925,
@@ -2914,7 +2918,7 @@
         {
           "id": 8836,
           "name": "Arthas' Tears",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 8831,
@@ -3022,7 +3026,7 @@
         {
           "id": 8838,
           "name": "Sungrass",
-          "quantity": 4
+          "quantity": 3
         },
         {
           "id": 8925,
@@ -4148,7 +4152,7 @@
         {
           "id": 8846,
           "name": "Gromsblood",
-          "quantity": 2
+          "quantity": 1
         },
         {
           "id": 3372,
@@ -4246,7 +4250,7 @@
         {
           "id": 8845,
           "name": "Ghost Mushroom",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 8925,
@@ -4282,7 +4286,7 @@
         {
           "id": 8838,
           "name": "Sungrass",
-          "quantity": 4
+          "quantity": 2
         },
         {
           "id": 8925,
@@ -4524,7 +4528,7 @@
         {
           "id": 8846,
           "name": "Gromsblood",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 8925,
@@ -4555,12 +4559,12 @@
         {
           "id": 8838,
           "name": "Sungrass",
-          "quantity": 2
+          "quantity": 1
         },
         {
           "id": 8839,
           "name": "Blindweed",
-          "quantity": 2
+          "quantity": 1
         },
         {
           "id": 8925,
@@ -4832,7 +4836,7 @@
         {
           "id": 8846,
           "name": "Gromsblood",
-          "quantity": 2
+          "quantity": 1
         },
         {
           "id": 8925,
@@ -4863,7 +4867,7 @@
         {
           "id": 8846,
           "name": "Gromsblood",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 8845,
@@ -4899,7 +4903,7 @@
         {
           "id": 13463,
           "name": "Dreamfoil",
-          "quantity": 4
+          "quantity": 3
         },
         {
           "id": 13464,
@@ -4907,10 +4911,10 @@
           "quantity": 2
         },
         {
-          "id": 18256,
-          "name": "Imbued Vial",
+          "id": 8925,
+          "name": "Crystal Vial",
           "quantity": 1,
-          "vendorBuy": 6000
+          "vendorBuy": 500
         }
       ],
       "quality": 1,
@@ -4935,7 +4939,7 @@
         {
           "id": 13463,
           "name": "Dreamfoil",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 8846,
@@ -5415,7 +5419,7 @@
         {
           "id": 13463,
           "name": "Dreamfoil",
-          "quantity": 4
+          "quantity": 3
         },
         {
           "id": 13465,
@@ -5423,10 +5427,10 @@
           "quantity": 2
         },
         {
-          "id": 18256,
-          "name": "Imbued Vial",
+          "id": 8925,
+          "name": "Crystal Vial",
           "quantity": 1,
-          "vendorBuy": 6000
+          "vendorBuy": 500
         }
       ],
       "quality": 1,
@@ -5487,7 +5491,7 @@
         {
           "id": 13463,
           "name": "Dreamfoil",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 8838,
@@ -5495,10 +5499,10 @@
           "quantity": 1
         },
         {
-          "id": 18256,
-          "name": "Imbued Vial",
+          "id": 8925,
+          "name": "Crystal Vial",
           "quantity": 1,
-          "vendorBuy": 6000
+          "vendorBuy": 500
         }
       ],
       "quality": 1,
@@ -5595,12 +5599,12 @@
         {
           "id": 13464,
           "name": "Golden Sansam",
-          "quantity": 4
+          "quantity": 3
         },
         {
           "id": 8838,
           "name": "Sungrass",
-          "quantity": 2
+          "quantity": 1
         },
         {
           "id": 8925,
@@ -5636,7 +5640,7 @@
         {
           "id": 13463,
           "name": "Dreamfoil",
-          "quantity": 2
+          "quantity": 1
         },
         {
           "id": 8925,
@@ -5667,7 +5671,7 @@
         {
           "id": 13463,
           "name": "Dreamfoil",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 13465,
@@ -5752,10 +5756,10 @@
           "quantity": 1
         },
         {
-          "id": 18256,
-          "name": "Imbued Vial",
+          "id": 8925,
+          "name": "Crystal Vial",
           "quantity": 1,
-          "vendorBuy": 6000
+          "vendorBuy": 500
         }
       ],
       "quality": 1,
@@ -6032,7 +6036,7 @@
         {
           "id": 13466,
           "name": "Plaguebloom",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 8839,
@@ -6040,10 +6044,10 @@
           "quantity": 2
         },
         {
-          "id": 18256,
-          "name": "Imbued Vial",
+          "id": 8925,
+          "name": "Crystal Vial",
           "quantity": 1,
-          "vendorBuy": 6000
+          "vendorBuy": 500
         }
       ],
       "quality": 1,
@@ -6104,12 +6108,12 @@
         {
           "id": 13463,
           "name": "Dreamfoil",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 13467,
           "name": "Icecap",
-          "quantity": 2
+          "quantity": 1
         },
         {
           "id": 8925,
@@ -6176,7 +6180,7 @@
         {
           "id": 8846,
           "name": "Gromsblood",
-          "quantity": 3
+          "quantity": 2
         },
         {
           "id": 8839,
@@ -6212,12 +6216,12 @@
         {
           "id": 13467,
           "name": "Icecap",
-          "quantity": 30
+          "quantity": 20
         },
         {
           "id": 13465,
           "name": "Mountain Silversage",
-          "quantity": 10
+          "quantity": 6
         },
         {
           "id": 13468,
@@ -6254,12 +6258,12 @@
         {
           "id": 13463,
           "name": "Dreamfoil",
-          "quantity": 30
+          "quantity": 20
         },
         {
           "id": 13467,
           "name": "Icecap",
-          "quantity": 10
+          "quantity": 6
         },
         {
           "id": 13468,
@@ -6509,12 +6513,12 @@
         {
           "id": 13463,
           "name": "Dreamfoil",
-          "quantity": 30
+          "quantity": 20
         },
         {
           "id": 13465,
           "name": "Mountain Silversage",
-          "quantity": 10
+          "quantity": 6
         },
         {
           "id": 13468,
@@ -6551,12 +6555,12 @@
         {
           "id": 8846,
           "name": "Gromsblood",
-          "quantity": 30
+          "quantity": 20
         },
         {
           "id": 13423,
           "name": "Stonescale Oil",
-          "quantity": 10
+          "quantity": 6
         },
         {
           "id": 13468,
