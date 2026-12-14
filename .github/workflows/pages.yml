@@ -5,19 +5,46 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  deployments: read
-  pages: write
-  id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    # A full rerun creates a new artifact. A deploy-only retry reuses this one.
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
+    outputs:
+      artifact_name: ${{ env.PAGES_ARTIFACT }}
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Run tests
+        run: node --test tests/*.test.mjs
+      - name: Upload the static site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: ${{ env.PAGES_ARTIFACT }}
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -32,14 +59,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Run tests
-        run: node --test tests/*.test.mjs
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
-      - name: Upload the static site
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
       - name: Find the previous successful Pages deployment
         id: previous-deployment
         continue-on-error: true
@@ -51,6 +72,8 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
       - name: Announce deployment on Discord
         if: steps.deployment.outcome == 'success'
         continue-on-error: true
