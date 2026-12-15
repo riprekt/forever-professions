@@ -5,6 +5,7 @@ import { loadCatalog, PROFESSIONS } from '../dist/catalogs.mjs';
 import { getEconomics, getMarketDays } from '../dist/market.mjs';
 import { getMarginHistory } from '../dist/margins.mjs';
 import { createMaterialPlanner } from '../dist/materials.mjs';
+import { PROFESSION_NAMES, maxSkill } from '../dist/professions.mjs';
 import itemIconFiles from '../dist/item-icons.mjs';
 import { ITEM_QUALITIES } from '../dist/item-qualities.mjs';
 
@@ -22,6 +23,7 @@ test.before(async t => {
 
 test('each tab keeps its own listings and shares the same intermediate recipes', () => {
   const shared = new Set(catalogs.get('tailoring').materialRecipes);
+  assert.deepEqual(new Set([...shared].map(r => r.profession)), new Set(PROFESSION_NAMES));
   for (const [id, catalog] of catalogs) {
     assert.equal(catalog.incomplete, false);
     assert.deepEqual(catalog.recipes.map(r => r.id), readCatalog(`${id}.json`).recipes.map(r => r.id));
@@ -29,6 +31,7 @@ test('each tab keeps its own listings and shares the same intermediate recipes',
     assert.ok(catalog.materialRecipes.every(r => shared.has(r) && r.profession));
   }
   for (const r of shared) {
+    assert.ok(r.skill <= maxSkill(r.profession), r.name);
     if ([...PROFESSIONS.values()].includes(r.profession)) continue;
     for (const item of r.reagents) {
       assert.ok(itemIconFiles[item.id], item.name);
@@ -53,16 +56,27 @@ test('a failed supporting catalog leaves the active ledger available and can be 
   assert.equal(recovered.recipes, partial.recipes);
 });
 
-test('Greenhammer compares buying bars against Alchemy and Mining at each price basis', () => {
-  const catalog = catalogs.get('blacksmithing');
-  const hammer = recipe(catalog, 1306535);
-  const quotes = new Map([
+function greenhammerQuotes() {
+  return new Map([
     [274030, { market: 1000, lowest: 1000 }], // Malleable Essence of Nature
     [251290, { market: 100, lowest: 30 }],   // Legionite Bar
     [251291, { market: 10, lowest: 8 }],     // Heavy Thorium Bar
     [248815, { market: 6, lowest: 12 }],     // Heavy Thorium Ore
     [248819, { market: 40, lowest: 40 }],    // Fel Crystal
   ]);
+}
+
+function priceHistory(quotes) {
+  return {
+    days: getMarketDays().slice(-2),
+    items: Object.fromEntries([...quotes].map(([id, quote]) => [id, [quote.lowest, quote.market]])),
+  };
+}
+
+test('Greenhammer compares buying bars against Alchemy and Mining at each price basis', () => {
+  const catalog = catalogs.get('blacksmithing');
+  const hammer = recipe(catalog, 1306535);
+  const quotes = greenhammerQuotes();
   const plan = (strategy, basis) => createMaterialPlanner(catalog.materialRecipes, quotes, { strategy, basis })(hammer);
   assert.equal(getEconomics(hammer, quotes).cost, 2260);
   const cheapest = plan('cheapest', 'market');
@@ -85,12 +99,51 @@ test('Greenhammer compares buying bars against Alchemy and Mining at each price 
   assert.equal(purchase.cost, 2158);
   assert.equal(plan('craft', 'lowest').cost, 2244);
 
-  const history = {
-    days: getMarketDays().slice(-2),
-    items: Object.fromEntries([...quotes].map(([id, quote]) => [id, [quote.lowest, quote.market]])),
-  };
-  const { days } = getMarginHistory(hammer, catalog.materialRecipes, history);
+  const { days } = getMarginHistory(hammer, catalog.materialRecipes, priceHistory(quotes));
   assert.deepEqual(days.slice(-2).map(day => day.reagentCost), [2158, 2142]);
+});
+
+test('Greenhammer uses available professions, skills and cooldowns throughout the plan', () => {
+  const catalog = catalogs.get('blacksmithing');
+  const hammer = recipe(catalog, 1306535);
+  const quotes = greenhammerQuotes();
+  for (const strategy of ['craft', 'cheapest']) {
+    const plan = (skills, allowCooldowns = true) => createMaterialPlanner(catalog.materialRecipes, quotes, {
+      strategy, profile: { skills: { Blacksmithing: 300, ...skills }, allowCooldowns },
+    })(hammer);
+
+    const miner = plan({ Mining: 300 });
+    assert.equal(miner.cost, 2196);
+    assert.equal(line(miner, 251290).buyQuantity, 1);
+    assert.equal(line(miner, 251291).craftQuantity, 16);
+    assert.equal(plan({ Mining: 300, Alchemy: 274 }).cost, miner.cost);
+    assert.equal(plan({ Mining: 300, Alchemy: 275 }, false).cost, miner.cost);
+    assert.equal(plan({ Mining: 300, Alchemy: 275 }).cost, 2142);
+
+    const alchemist = plan({ Mining: 299, Alchemy: 275 });
+    assert.equal(alchemist.cost, 2210);
+    assert.equal(line(alchemist, 251291).buyQuantity, 16);
+    assert.equal(line(line(alchemist, 251290).crafts[0], 251291).buyQuantity, 1);
+  }
+});
+
+test('Greenhammer margin history uses the same profile as today’s estimates', () => {
+  const catalog = catalogs.get('blacksmithing');
+  const hammer = recipe(catalog, 1306535);
+  const quotes = greenhammerQuotes();
+  quotes.set(hammer.itemId, { market: 2300, lowest: 2300 });
+  const profile = { skills: { Blacksmithing: 300, Mining: 300 }, allowCooldowns: true };
+  const history = priceHistory(quotes);
+  for (const [strategy, costs, profit, expectedBreakEven] of [
+    ['craft', [2222, 2196], -11, 2311],
+    ['cheapest', [2158, 2196], -11, 2311],
+    ['buy', [2158, 2260], -75, 2378],
+  ]) {
+    const { days, breakEven } = getMarginHistory(hammer, catalog.materialRecipes, history, { strategy, profile });
+    assert.deepEqual(days.slice(-2).map(day => day.reagentCost), costs, strategy);
+    assert.equal(days.at(-1).profit, profit, strategy);
+    assert.equal(breakEven, expectedBreakEven, strategy);
+  }
 });
 
 test('Justicar’s Gauntlet can craft Engineering sandpaper from Tailoring bolts and buy other inputs', () => {

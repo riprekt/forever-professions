@@ -1,5 +1,6 @@
 import { getAuctionRestriction, getEconomics, getMarketDays } from './market.mjs';
 import { createMaterialPlanner } from './materials.mjs';
+import { canUseRecipe } from './professions.mjs';
 
 function breakEvenPrice(cost, quantity, fee) {
   if (cost === null || !Number.isSafeInteger(quantity) || quantity <= 0) return null;
@@ -10,8 +11,8 @@ function breakEvenPrice(cost, quantity, fee) {
   return Math.floor((Math.ceil(cost) - 1) * 10_000 / (quantity * keptBasisPoints)) + 1;
 }
 
-export function getMarginHistory(recipe, recipes, history, { fee = 0.05, strategy = 'cheapest' } = {}) {
-  if (getAuctionRestriction(recipe) !== null) return null;
+export function getMarginHistory(recipe, recipes, history, { fee = 0.05, strategy = 'cheapest', profile } = {}) {
+  if (getAuctionRestriction(recipe) !== null || !canUseRecipe(recipe, profile)) return null;
 
   const sources = strategy === 'buy' ? [recipe] : [recipe, ...recipes];
   const ids = new Set(sources.flatMap(source => source.reagents.map(reagent => reagent.id)));
@@ -28,7 +29,7 @@ export function getMarginHistory(recipe, recipes, history, { fee = 0.05, strateg
     }
 
     const { cost, revenue: saleValue, net } = getEconomics(recipe, quotes, { fee });
-    const reagentCost = strategy === 'buy' ? cost : createMaterialPlanner(recipes, quotes, { strategy })(recipe).cost;
+    const reagentCost = strategy === 'buy' ? cost : createMaterialPlanner(recipes, quotes, { strategy, profile })(recipe).cost;
     const profit = net === null || reagentCost === null ? null : net - reagentCost;
     return { day, saleValue, reagentCost, profit };
   });

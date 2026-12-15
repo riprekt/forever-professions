@@ -3,11 +3,12 @@ import itemIconFiles from './item-icons.mjs';
 import { ITEM_QUALITIES } from './item-qualities.mjs';
 import { buildLevelingPlans, chooseLevelingPlan, estimateLevelingVendorSales, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingCraft, priceLevelingPlan } from './leveling.mjs';
 import { getLevelingRoutes, LEVELING_PATHS } from './leveling-routes.mjs';
-import { AUCTION_HOUSE_KEY, getEconomics, getMarket, MARKET_TTL } from './market.mjs';
+import { buildLedger } from './ledger.mjs';
+import { AUCTION_HOUSE_KEY, getMarket, MARKET_TTL } from './market.mjs';
 import { getMarginHistory } from './margins.mjs';
 import { renderMarginChart } from './margin-chart.mjs';
-import { createMaterialPlanner } from './materials.mjs';
-import { getOpportunity, OPPORTUNITY_HALF_WEIGHT_VOLUME } from './opportunity.mjs';
+import { OPPORTUNITY_HALF_WEIGHT_VOLUME } from './opportunity.mjs';
+import { PROFESSION_NAMES, maxSkill, normalizeProfile } from './professions.mjs';
 import { matchesRanges } from './ranges.mjs';
 
 const $ = id => document.getElementById(id);
@@ -42,6 +43,7 @@ const sortValue = {
 };
 const preferences = loadPreferences();
 const savedFee = preferences.fees?.[AUCTION_HOUSE_KEY];
+const savedProfile = normalizeProfile(preferences.profile);
 
 const state = {
   catalog: null,
@@ -52,6 +54,8 @@ const state = {
   market: null,
   marketLoading: false,
   marginStrategy: 'cheapest',
+  profile: savedProfile,
+  onlyAvailable: Boolean(savedProfile) && preferences.onlyAvailable === true,
   nextMarketCheckAt: 0,
   basis: preferences.basis === 'lowest' ? 'lowest' : 'market',
   fee: Number.isFinite(savedFee) && savedFee >= 0 && savedFee <= 1 ? savedFee : 0.05,
@@ -65,6 +69,7 @@ const state = {
   page: 1,
   activeRecipe: null,
   entries: [],
+  planMaterials: null,
 };
 
 function loadPreferences() {
@@ -138,28 +143,23 @@ function isProfitable({ buy, craftProfit, cheapestProfit }) {
 }
 
 function rebuildEntries() {
-  const { recipes = [], materialRecipes = [] } = state.catalog ?? {};
-  const quotes = state.market?.quotes;
-  const planMaterials = createMaterialPlanner(materialRecipes, quotes, { basis: state.basis });
-  const planCheapest = createMaterialPlanner(materialRecipes, quotes, { basis: state.basis, strategy: 'cheapest' });
-  state.entries = recipes.map(recipe => {
-    const buy = getEconomics(recipe, quotes, { fee: state.fee, basis: state.basis });
-    const craft = planMaterials(recipe);
-    const cheapest = planCheapest(recipe);
-    const craftProfit = craft.cost === null || buy.net === null ? null : buy.net - craft.cost;
-    const cheapestProfit = cheapest.cost === null || buy.net === null ? null : buy.net - cheapest.cost;
-    const opportunity = getOpportunity(buy.profit, craftProfit, buy.soldPerDay, cheapestProfit);
-    return { recipe, buy, craft, craftProfit, cheapest, cheapestProfit, opportunity };
-  });
-  renderSummary();
   updateSettingsLabel();
+  if (!state.catalog) return;
+  const { entries, planMaterials } = buildLedger(state.catalog, state.market?.quotes, state);
+  state.entries = entries;
+  state.planMaterials = planMaterials;
+  renderSummary();
   renderRows();
-  renderLevelingPrices(planMaterials);
+  renderLevelingPrices();
   if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
 }
 
+function inCatalog(entry) {
+  return (state.includeLegacy || !isLegacy(entry.recipe)) && (!state.onlyAvailable || !entry.restriction);
+}
+
 function renderSummary() {
-  const available = state.includeLegacy ? state.entries : state.entries.filter(entry => !isLegacy(entry.recipe));
+  const available = state.entries.filter(inCatalog);
   $('total-count').textContent = state.catalog ? integer.format(available.length) : '—';
   const ready = state.market && state.catalog;
   $('priced-count').textContent = ready ? integer.format(available.filter(hasProfitEstimate).length) : '—';
@@ -182,7 +182,7 @@ function compareEntries(left, right) {
 
 function matches(entry) {
   const { recipe } = entry;
-  if (!state.includeLegacy && isLegacy(recipe)) return false;
+  if (!inCatalog(entry)) return false;
   if (state.category && categoryOf(recipe) !== state.category) return false;
   if (state.profitFilter === 'opportunity' && !(entry.opportunity.score > 0)) return false;
   if (state.profitFilter === 'profitable' && !isProfitable(entry)) return false;
@@ -215,6 +215,13 @@ function formatOpportunity({ score, method }) {
   return `${formatted}${method ? ` · ${OPPORTUNITY_METHOD_NAMES[method]}` : ''}`;
 }
 
+function restrictionLabel(reason, recipe) {
+  if (reason === 'profession') return `${recipe.profession} not selected`;
+  if (reason === 'skill') return `Requires ${recipe.profession} ${recipe.skillApproximate ? '≈' : ''}${recipe.skill}`;
+  if (reason === 'cooldown') return 'Cooldowns excluded';
+  return '';
+}
+
 function renderRows() {
   if (!state.catalog) return;
   const rows = $('rows');
@@ -224,19 +231,23 @@ function renderRows() {
   state.page = Math.min(state.page, pages);
   const start = (state.page - 1) * PAGE_SIZE;
 
-  rows.innerHTML = entries.slice(start, start + PAGE_SIZE).map(({ recipe, buy, craft, craftProfit, cheapest, cheapestProfit, opportunity }) => {
+  const excluded = state.onlyAvailable && state.profile?.skills[PROFESSIONS.get(profession)] === undefined;
+  const empty = excluded ? 'Select this profession in My Professions or turn off “Only recipes I can craft”.'
+    : 'No recipes match the current filters.';
+  rows.innerHTML = entries.slice(start, start + PAGE_SIZE).map(({ recipe, buy, craft, craftProfit, cheapest, cheapestProfit, opportunity, restriction }) => {
     const notes = [categoryOf(recipe)];
     if (recipe.quantity > 1) notes.push(`Makes ${integer.format(recipe.quantity)}`);
     if (isLegacy(recipe)) notes.push('Legacy');
     else if (buy.reason === 'bound') notes.push('Bound');
-    const score = opportunity.score > 0 ? `<span class="item-opportunity">Score ${html(formatOpportunity(opportunity))}</span>` : '';
+    const score = restriction ? `<span class="item-restriction">${html(restrictionLabel(restriction, recipe))}</span>`
+      : opportunity.score > 0 ? `<span class="item-opportunity">Score ${html(formatOpportunity(opportunity))}</span>` : '';
     return `<tr data-id="${html(recipe.id)}">
       <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${itemIcon(recipe.itemId, recipe.quality)}<span>${recipeLabel(recipe)}<span class="item-sub">${html(notes.join(' · '))}</span>${score}</span></button></td>
       <td class="skill-column">${recipe.skill == null ? '—' : integer.format(recipe.skill)}</td>
       <td class="sale-column">${money(buy.revenue)}</td>${volumeCell(buy.soldPerDay)}
       ${strategyCell(buy.cost, buy.profit)}${strategyCell(craft.cost, craftProfit)}${strategyCell(cheapest.cost, cheapestProfit)}
       <td class="open-column" aria-hidden="true"><span class="chevron"></span></td></tr>`;
-  }).join('') || '<tr><td class="table-empty" colspan="8">No recipes match the current filters.</td></tr>';
+  }).join('') || `<tr><td class="table-empty" colspan="8">${empty}</td></tr>`;
   if (focusedRecipe) rows.querySelector(`[data-recipe="${CSS.escape(focusedRecipe)}"]`)?.focus({ preventScroll: true });
 
   $('result-count').textContent = entries.length ? `${integer.format(start + 1)}–${integer.format(Math.min(start + PAGE_SIZE, entries.length))} of ${integer.format(entries.length)} recipes` : '0 recipes';
@@ -263,7 +274,7 @@ function includesCooldown(reagents) {
 
 function comparison(entry) {
   const { buy, craft, craftProfit, cheapest, cheapestProfit } = entry;
-  const hasSaleOutput = buy.reason !== 'non-item';
+  const hasSaleOutput = buy.reason !== 'non-item' && !entry.restriction;
   const estimates = [
     { cost: buy.cost, profit: buy.profit },
     { cost: craft.cost, profit: craftProfit },
@@ -512,9 +523,6 @@ function renderLevelingShopping({ materials }) {
   const focusedItem = document.activeElement?.dataset.levelingHave;
   $('leveling-shopping-columns').hidden = !materials.length;
   $('leveling-shopping-copy').hidden = !materials.length;
-  $('leveling-copy').disabled = false;
-  $('leveling-copy-status').textContent = '';
-  $('leveling-copy-text').hidden = true;
   shopping.innerHTML = [...materials].sort((a, b) => byName.compare(a.name, b.name)).map(item =>
     `<li>
       <span class="leveling-item">${itemIcon(item.id)}<span>${reagentLabel(item)}</span></span>
@@ -545,7 +553,7 @@ function levelingMissingPrices(count) {
   return count ? `${integer.format(count)} ${count === 1 ? 'item still needs' : 'items still need'} a price.` : '';
 }
 
-function renderLevelingPrices(planMaterials) {
+function renderLevelingPrices() {
   if (!state.levelingRoute) return;
   const quotes = state.market?.quotes;
   const inventory = preferences.levelingInventory?.[profession];
@@ -582,10 +590,7 @@ function renderLevelingPrices(planMaterials) {
     $('leveling-vendor-sales').innerHTML = money(sale.total ?? sale.knownTotal);
     $('leveling-net-cost').innerHTML = money(netCost);
   }
-  const craft = selected
-    ? priceLevelingCraft(selected, materials, inventory,
-      planMaterials ?? createMaterialPlanner(state.catalog.materialRecipes, quotes, { basis: state.basis }))
-    : null;
+  const craft = selected ? priceLevelingCraft(selected, materials, inventory, state.planMaterials) : null;
   const canCraft = Boolean(craft?.usedCrafting);
   $('leveling-copy').textContent = canCraft ? 'Copy remaining buy list' : 'Copy remaining list';
   $('leveling-craft-budget').hidden = !canCraft;
@@ -593,8 +598,9 @@ function renderLevelingPrices(planMaterials) {
   const costLabel = selected ? (canCraft ? 'Buy remaining materials' : 'Est. remaining cost') : 'Est. raw cost';
   $('leveling-cost-label').textContent = missing ? (canCraft ? 'Known buy subtotal' : 'Known subtotal') : costLabel;
   $('leveling-cost').innerHTML = money(total ?? knownCost);
+  const craftNote = state.profile ? 'Intermediate costs use My Professions.' : 'Craft estimates assume you know the intermediate recipes.';
   $('leveling-shopping-note').textContent = !routeHasSteps ? '' : selected
-    ? canCraft ? 'Craft estimates assume you know the intermediate recipes.' : 'Ingredients for this step’s estimated crafts.'
+    ? canCraft ? craftNote : 'Ingredients for this step’s estimated crafts.'
     : state.levelingRoute.note;
   $('leveling-cost-note').textContent = [
     levelingMissingPrices(missing),
@@ -612,9 +618,18 @@ function renderLevelingPrices(planMaterials) {
     if (selected) {
       const details = $(`leveling-craft-${id}`);
       details.hidden = !reagent?.crafts.length;
-      if (!details.hidden) renderCraftDetails(details, craftSteps(reagent));
+      if (details.hidden) details.replaceChildren();
+      else renderCraftDetails(details, craftSteps(reagent));
     }
   }
+  updateLevelingCopy();
+}
+
+function updateLevelingCopy() {
+  const invalid = $('leveling-shopping').querySelector('[aria-invalid="true"]');
+  $('leveling-copy').disabled = Boolean(invalid);
+  $('leveling-copy-status').textContent = invalid ? 'Enter a whole quantity of 0 or more.' : '';
+  $('leveling-copy-text').hidden = true;
 }
 
 async function copyLevelingShopping() {
@@ -718,7 +733,7 @@ function materialPlan(plan, method) {
 function renderDetails(id) {
   const entry = state.entries.find(candidate => String(candidate.recipe.id) === id);
   if (!entry) return false;
-  const { recipe, buy, craft, cheapest, opportunity } = entry;
+  const { recipe, buy, craft, cheapest, opportunity, restriction } = entry;
   const { reason, revenue, fee, net, salePrice, saleSource, soldPerDay } = buy;
   const loading = $('status').dataset.state === 'loading';
   const notes = [categoryOf(recipe)];
@@ -727,6 +742,7 @@ function renderDetails(id) {
   if (recipe.specialization) notes.push(recipe.specialization);
   if (recipe.cooldownSeconds) notes.push(`${craftingTime(recipe.cooldownSeconds)} cooldown`);
   const warnings = [];
+  if (restriction) warnings.push(`My Professions · ${html(restrictionLabel(restriction, recipe))}. Profit and Opportunity are hidden.`);
   if (isLegacy(recipe)) warnings.push('This recipe is flagged as legacy in the game data. Its availability in WoW: Forever is unconfirmed.');
   else if (recipe.availability === 'client') warnings.push('The game client lists this recipe. Its in-game acquisition is unconfirmed.');
   if (reason === 'non-item') warnings.push('This recipe modifies an existing item. The ledger estimates its material cost.');
@@ -743,7 +759,7 @@ function renderDetails(id) {
   const demand = dailyVolume(soldPerDay);
   const score = formatOpportunity(opportunity);
   const margin = getMarginHistory(recipe, state.catalog.materialRecipes, state.market?.history, {
-    fee: state.fee, strategy: state.marginStrategy,
+    fee: state.fee, strategy: state.marginStrategy, profile: state.profile,
   });
 
   const detail = $('recipe-detail');
@@ -766,7 +782,7 @@ function renderDetails(id) {
       <ul class="material-list">${materialPlan(craft, 'craft')}</ul></details>` : ''}
     ${recipe.station ? `<p class="detail-meta">Crafting station · ${html(recipe.station)}</p>` : ''}
     ${recipe.tools?.length ? `<p class="detail-meta">Required tools · ${html(recipe.tools.join(', '))}</p>` : ''}
-    <p class="detail-foot">Estimates assume access to all listed professions, recipes, tools, stations and cooldowns. Available stacks can affect purchase costs. TradeSkillMaster estimates daily sales for an average EU auction house. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>.</p>`);
+    <p class="detail-foot">${state.profile ? 'Material plans use My Professions and assume you know the recipes and have the required tools and stations.' : 'Estimates assume access to all listed professions, recipes, tools, stations and cooldowns.'} Available stacks can affect purchase costs. TradeSkillMaster estimates daily sales for an average EU auction house. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>.</p>`);
   return true;
 }
 
@@ -917,6 +933,13 @@ $('search').addEventListener('input', event => { state.query = event.target.valu
 $('category').addEventListener('change', event => { state.category = event.target.value; resetPage(); });
 $('profit-filter').addEventListener('change', event => { state.profitFilter = event.target.value; resetPage(); });
 $('include-legacy').addEventListener('change', event => { state.includeLegacy = event.target.checked; renderSummary(); resetPage(); });
+$('only-available').addEventListener('change', event => {
+  state.onlyAvailable = event.target.checked;
+  preferences.onlyAvailable = state.onlyAvailable;
+  savePreferences();
+  renderSummary();
+  resetPage();
+});
 $('refresh').addEventListener('click', () => loadMarket(true));
 $('prev').addEventListener('click', () => { state.page -= 1; renderRows(); $('ledger').scrollIntoView({ block: 'start' }); });
 $('next').addEventListener('click', () => { state.page += 1; renderRows(); $('ledger').scrollIntoView({ block: 'start' }); });
@@ -966,11 +989,8 @@ $('leveling-content').addEventListener('input', ({ target: input }) => {
     renderLevelingPrices();
   } else {
     input.setAttribute('aria-invalid', 'true');
+    updateLevelingCopy();
   }
-  const invalid = $('leveling-shopping').querySelector('[aria-invalid="true"]');
-  $('leveling-copy').disabled = Boolean(invalid);
-  $('leveling-copy-status').textContent = invalid ? 'Enter a whole quantity of 0 or more.' : '';
-  $('leveling-copy-text').hidden = true;
 });
 $('leveling-content').addEventListener('click', event => {
   const control = event.target.closest('button, a');
@@ -1014,6 +1034,80 @@ document.addEventListener('error', event => {
     event.target.remove();
   }
 }, true);
+
+function updateProfileLabel() {
+  const profile = state.profile;
+  $('open-profile').toggleAttribute('data-active', Boolean(profile));
+  $('profile-filter').hidden = !profile;
+  $('only-available').checked = state.onlyAvailable;
+  $('profile-count').hidden = !profile;
+  $('profile-summary').hidden = !profile;
+  if (!profile) return;
+  const name = PROFESSIONS.get(profession);
+  const skill = profile.skills[name];
+  const summary = skill === undefined ? `${name} not selected` : skill === null ? 'Any skill' : `${name} ${skill}`;
+  $('profile-count').textContent = `${Object.keys(profile.skills).length}/${PROFESSION_NAMES.length}`;
+  $('profile-summary').textContent = profile.allowCooldowns ? summary : `${summary} · No cooldowns`;
+}
+
+$('profile-rows').innerHTML = PROFESSION_NAMES.map(name => `
+  <div class="profile-row">
+    <label><input type="checkbox" value="${name}"> ${name}</label>
+    <input type="number" min="1" max="${maxSkill(name)}" step="1" inputmode="numeric" placeholder="Any" aria-label="${name} skill">
+  </div>`).join('');
+const profileRows = [...$('profile-rows').children].map(row => ({
+  toggle: row.querySelector('[type=checkbox]'),
+  skill: row.querySelector('[type=number]'),
+}));
+
+function updateProfileFields() {
+  const selected = profileRows.filter(({ toggle }) => toggle.checked).length;
+  $('profile-all').checked = selected === profileRows.length;
+  $('profile-all').indeterminate = selected > 0 && selected < profileRows.length;
+  for (const { toggle, skill } of profileRows) skill.disabled = !toggle.checked;
+  $('profile-error').textContent = selected ? '' : 'Select at least one profession.';
+  $('profile-form').querySelector('[type=submit]').disabled = !selected;
+}
+
+function fillProfile(profile) {
+  for (const { toggle, skill } of profileRows) {
+    toggle.checked = !profile || Object.hasOwn(profile.skills, toggle.value);
+    skill.value = profile?.skills[toggle.value] ?? '';
+  }
+  $('profile-cooldowns').checked = profile?.allowCooldowns ?? true;
+  updateProfileFields();
+}
+
+$('open-profile').addEventListener('click', () => {
+  fillProfile(state.profile);
+  $('profile-dialog').showModal();
+  $('profile-dialog').scrollTop = 0;
+});
+$('profile-all').addEventListener('change', event => {
+  for (const { toggle } of profileRows) toggle.checked = event.target.checked;
+  updateProfileFields();
+});
+$('profile-rows').addEventListener('change', updateProfileFields);
+$('reset-profile').addEventListener('click', () => fillProfile(null));
+$('cancel-profile').addEventListener('click', () => $('profile-dialog').close());
+$('profile-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const skills = {};
+  for (const { toggle, skill } of profileRows) {
+    if (toggle.checked) skills[toggle.value] = skill.value === '' ? null : skill.valueAsNumber;
+  }
+  state.profile = normalizeProfile({ skills, allowCooldowns: $('profile-cooldowns').checked });
+  if (!state.profile) {
+    state.onlyAvailable = false;
+    delete preferences.onlyAvailable;
+  }
+  preferences.profile = state.profile;
+  savePreferences();
+  updateProfileLabel();
+  state.page = 1;
+  rebuildEntries();
+  $('profile-dialog').close();
+});
 
 function updateBasisHelp() {
   $('basis-help').textContent = $('basis').value === 'lowest'
@@ -1059,13 +1153,14 @@ const professionLinks = document.querySelectorAll('.site-nav [data-profession]')
 
 function resetProfessionView() {
   Object.assign(state, {
-    catalog: null, entries: [], activeRecipe: null,
+    catalog: null, entries: [], planMaterials: null, activeRecipe: null,
     levelingRoutes: [], levelingRoute: null, levelingStep: null,
     query: '', category: '', profitFilter: '', includeLegacy: false,
     sort: 'opportunity', direction: -1,
   });
   $('recipe-dialog').close();
   $('settings-dialog').close();
+  $('profile-dialog').close();
   $('search').value = '';
   $('category').length = 1;
   $('profit-filter').value = '';
@@ -1093,6 +1188,7 @@ async function selectProfession() {
   if (selected === profession) return;
   if (profession) resetProfessionView();
   profession = selected;
+  updateProfileLabel();
 
   const savedRange = preferences.levelingRanges?.[profession];
   state.levelingRange = isLevelingRange(savedRange) ? savedRange : FULL_LEVELING_RANGE;

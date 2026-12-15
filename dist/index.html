@@ -57,6 +57,15 @@
     <nav class="profession-views" aria-label="Profession views">
       <a id="ledger-view" href="#ledger" aria-current="page">Recipe ledger</a>
       <a id="leveling-view" href="#leveling">Leveling path</a>
+      <div class="profile-control">
+        <span id="profile-summary" hidden></span>
+        <button type="button" class="settings-button profile-button" id="open-profile" aria-haspopup="dialog" aria-controls="profile-dialog">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="10" cy="6" r="3.5"/><path d="M3 18v-1a7 5 0 0 1 14 0v1Z"/>
+          </svg>
+          My Professions<span id="profile-count" hidden></span>
+        </button>
+      </div>
     </nav>
 
     <section class="ledger" id="ledger" aria-labelledby="ledger-title" tabindex="-1">
@@ -103,6 +112,7 @@
         </div>
       </form>
       <div class="ledger-options">
+        <label class="legacy-control" id="profile-filter" hidden><input type="checkbox" id="only-available"> Only recipes I can craft</label>
         <label class="legacy-control" id="legacy-control" hidden><input type="checkbox" id="include-legacy"> Include legacy recipes</label>
         <details class="opportunity-help">
           <summary>How Opportunity is scored</summary>
@@ -170,6 +180,28 @@
   <dialog id="recipe-dialog" class="recipe-dialog" aria-labelledby="recipe-title">
     <article id="recipe-detail"></article>
     <form method="dialog" class="dialog-close"><button type="submit" class="icon-button" aria-label="Close recipe" autofocus>×</button></form>
+  </dialog>
+
+  <dialog id="profile-dialog" class="settings-dialog profile-dialog" aria-labelledby="profile-title" aria-describedby="profile-help">
+    <form id="profile-form">
+      <h2 id="profile-title">My Professions</h2>
+      <p class="field-help" id="profile-help">Select the professions you can use, including alts. Leave a skill blank for no limit.</p>
+      <div class="profile-list">
+        <div class="profile-row profile-heading">
+          <label><input type="checkbox" id="profile-all"> All professions</label>
+          <span>Skill</span>
+        </div>
+        <div id="profile-rows"></div>
+      </div>
+      <label class="profile-cooldowns"><input type="checkbox" id="profile-cooldowns"> Allow crafts with cooldowns</label>
+      <p class="field-help">The ledger uses purchase prices for materials you can’t craft. Only eligible recipes get profit estimates and Opportunity scores.</p>
+      <p id="profile-error" class="range-error" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" class="profile-reset" id="reset-profile">Reset</button>
+        <button type="button" class="quiet-button" id="cancel-profile">Cancel</button>
+        <button type="submit" class="primary-button">Apply</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">

@@ -147,6 +147,21 @@ test('Craft buys materials whose only catalog recipe is client-only or legacy', 
   ]);
 });
 
+test('excluded intermediates stay unpriced when bound or missing a purchase quote', () => {
+  const output = recipe(1, 1, [material(2, 1), material(3, 1)]);
+  const alchemy = { profession: 'Alchemy', skill: 100 };
+  const bound = recipe(2, 1, [material(4, 1)], { ...alchemy, bindOnPickup: true });
+  const unquoted = recipe(3, 1, [material(4, 1)], alchemy);
+  const prices = marketPrices([[2, 10], [4, 1]]);
+  const profile = { skills: { Engineering: 300 }, allowCooldowns: true };
+  for (const strategy of ['craft', 'cheapest']) {
+    const plan = createMaterialPlanner([bound, unquoted], prices, { strategy, profile })(output);
+    assert.equal(plan.cost, null);
+    assert.equal(plan.usedCrafting, false);
+    assert.deepEqual(plan.missingReagents.map(line => line.id), [2, 3]);
+  }
+});
+
 test('Cheapest can turn a loss into a profit by crafting Runecloth bolts and buying Mooncloth', () => {
   const { recipes } = JSON.parse(readFileSync(new URL('../dist/tailoring.json', import.meta.url), 'utf8'));
   const bag = recipes.find(({ id }) => id === 18445);

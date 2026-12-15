@@ -1,4 +1,5 @@
 import { getEconomics } from './market.mjs';
+import { canUseRecipe } from './professions.mjs';
 
 function isBound(recipe) {
   return recipe.bindOnPickup === true || (recipe.bindingKnown !== false &&
@@ -38,16 +39,17 @@ function recipeOption(recipe, batches, materials) {
   };
 }
 
-export function createMaterialPlanner(recipes, quotes, { basis = 'market', strategy = 'craft' } = {}) {
+export function createMaterialPlanner(recipes, quotes, { basis = 'market', strategy = 'craft', profile } = {}) {
   const craftable = new Map();
   const purchasableQuotes = new Map(quotes);
   const directReagents = new WeakMap();
 
   for (const recipe of recipes) {
     if (isBound(recipe)) purchasableQuotes.delete(recipe.itemId);
+    if (!canCraft(recipe) || !canUseRecipe(recipe, profile)) continue;
     // Essence exchanges form a closed loop. Cheapest can buy a starting
     // essence, but forcing every exchange in Craft would have no raw input.
-    if (!canCraft(recipe) || (strategy === 'craft' && recipe.essenceExchange)) continue;
+    if (strategy === 'craft' && recipe.essenceExchange) continue;
     const candidates = craftable.get(recipe.itemId) ?? [];
     candidates.push(recipe);
     craftable.set(recipe.itemId, candidates);
