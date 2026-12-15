@@ -1,3 +1,4 @@
+import { loadCatalog, PROFESSIONS } from './catalogs.mjs';
 import itemIconFiles from './item-icons.mjs';
 import { ITEM_QUALITIES } from './item-qualities.mjs';
 import { buildLevelingPlans, chooseLevelingPlan, estimateLevelingVendorSales, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingCraft, priceLevelingPlan } from './leveling.mjs';
@@ -22,14 +23,7 @@ const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true
 const PAGE_SIZE = 12;
 const MARKET_RETRY_INTERVAL = 2 * 60_000;
 const PREFERENCES = 'craft-ledger:preferences';
-const PROFESSIONS = new Map([
-  ['tailoring', 'Tailoring'],
-  ['blacksmithing', 'Blacksmithing'],
-  ['engineering', 'Engineering'],
-  ['alchemy', 'Alchemy'],
-]);
 const levelingPaths = new Map([...PROFESSIONS.keys()].map(id => [id, getLevelingRoutes(id)]));
-const catalogRequests = new Map();
 let profession;
 const SOURCE_NAMES = { vendor: 'Vendor', market: '5-day market value', lowest: 'Lowest buyout' };
 const ITEM_RARITIES = new Map([[1, 'Common'], [2, 'Uncommon'], [3, 'Rare'], [4, 'Epic']]);
@@ -144,10 +138,10 @@ function isProfitable({ buy, craftProfit, cheapestProfit }) {
 }
 
 function rebuildEntries() {
-  const recipes = state.catalog?.recipes ?? [];
+  const { recipes = [], materialRecipes = [] } = state.catalog ?? {};
   const quotes = state.market?.quotes;
-  const planMaterials = createMaterialPlanner(recipes, quotes, { basis: state.basis });
-  const planCheapest = createMaterialPlanner(recipes, quotes, { basis: state.basis, strategy: 'cheapest' });
+  const planMaterials = createMaterialPlanner(materialRecipes, quotes, { basis: state.basis });
+  const planCheapest = createMaterialPlanner(materialRecipes, quotes, { basis: state.basis, strategy: 'cheapest' });
   state.entries = recipes.map(recipe => {
     const buy = getEconomics(recipe, quotes, { fee: state.fee, basis: state.basis });
     const craft = planMaterials(recipe);
@@ -296,7 +290,7 @@ function craftingTime(seconds) {
 }
 
 function craftSteps(reagent, parent = '') {
-  return reagent.crafts.map(step => craftStep(step, reagent.id, `${parent}${reagent.id}.${step.recipeId}`)).join('');
+  return reagent.crafts.map(step => craftStep(step, reagent, `${parent}${reagent.id}.${step.recipeId}`)).join('');
 }
 
 function marketItemName(id, name, quality) {
@@ -590,7 +584,7 @@ function renderLevelingPrices(planMaterials) {
   }
   const craft = selected
     ? priceLevelingCraft(selected, materials, inventory,
-      planMaterials ?? createMaterialPlanner(state.catalog.recipes, quotes, { basis: state.basis }))
+      planMaterials ?? createMaterialPlanner(state.catalog.materialRecipes, quotes, { basis: state.basis }))
     : null;
   const canCraft = Boolean(craft?.usedCrafting);
   $('leveling-copy').textContent = canCraft ? 'Copy remaining buy list' : 'Copy remaining list';
@@ -683,11 +677,13 @@ function renderCraftDetails(container, contents) {
   if (focused?.id === 'margin-strategy') container.querySelector('#margin-strategy')?.focus({ preventScroll: true });
 }
 
-function craftStep(step, itemId, key) {
-  const requirements = [];
+function craftStep(step, item, key) {
+  const skill = step.skill == null ? '' : `${step.skillApproximate ? '≈' : ''}${integer.format(step.skill)}`;
+  const requirements = [[step.profession, skill].filter(Boolean).join(' ')];
+  if (step.name !== item.name) requirements.push(step.name);
   if (step.batches > 1 && step.cooldownSeconds) requirements.push(`${integer.format(step.batches)} crafts`);
-  if (step.skill != null) requirements.push(`Skill ${integer.format(step.skill)}`);
   if (step.station) requirements.push(step.station);
+  if (step.tools?.length) requirements.push(...step.tools);
   if (step.cooldownSeconds) requirements.push(`${craftingTime(step.cooldownSeconds)} cooldown per craft`);
   const inputs = step.reagents.map(reagent => {
     const { need } = reagent;
@@ -700,7 +696,7 @@ function craftStep(step, itemId, key) {
         <span class="leveling-need"><span class="leveling-stock-label">Need</span> ${integer.format(need)}</span></li>`
       : `<li>${material}${craftSteps(reagent, `${key}.`)}</li>`;
   }).join('');
-  return `<div class="craft-step"><details data-step="${html(key)}"><summary>Make ${integer.format(step.quantity)} ${itemLabel(itemId, step.name)} · ${money(step.cost)}</summary>
+  return `<div class="craft-step"><details data-step="${html(key)}"><summary>Make ${integer.format(step.quantity)} ${itemLabel(item.id, item.name)} · ${money(step.cost)}</summary>
     ${inputs ? `<ul>${inputs}</ul>` : ''}</details>
     ${requirements.length ? `<p>${html(requirements.join(' · '))}</p>` : ''}</div>`;
 }
@@ -714,8 +710,9 @@ function materialSourcing(reagent) {
 }
 
 function materialPlan(plan, method) {
-  return plan.reagents.map(reagent => `<li class="material-row"><div class="material-info">${itemIcon(reagent.id)}<div>${reagentLabel(reagent)}
-    <small>${html(materialSourcing(reagent))}</small>${craftSteps(reagent, `${method}.`)}</div></div><span>${money(reagent.cost)}</span></li>`).join('');
+  return plan.reagents.map(reagent => `<li class="material-row">${itemIcon(reagent.id)}
+    <div>${reagentLabel(reagent)}<small>${html(materialSourcing(reagent))}</small></div>
+    <span>${money(reagent.cost)}</span>${craftSteps(reagent, `${method}.`)}</li>`).join('');
 }
 
 function renderDetails(id) {
@@ -745,7 +742,7 @@ function renderDetails(id) {
   const saleBasis = saleSource ? ` <small class="muted">(${SOURCE_NAMES[saleSource]})</small>` : '';
   const demand = dailyVolume(soldPerDay);
   const score = formatOpportunity(opportunity);
-  const margin = getMarginHistory(recipe, state.catalog.recipes, state.market?.history, {
+  const margin = getMarginHistory(recipe, state.catalog.materialRecipes, state.market?.history, {
     fee: state.fee, strategy: state.marginStrategy,
   });
 
@@ -769,7 +766,7 @@ function renderDetails(id) {
       <ul class="material-list">${materialPlan(craft, 'craft')}</ul></details>` : ''}
     ${recipe.station ? `<p class="detail-meta">Crafting station · ${html(recipe.station)}</p>` : ''}
     ${recipe.tools?.length ? `<p class="detail-meta">Required tools · ${html(recipe.tools.join(', '))}</p>` : ''}
-    <p class="detail-foot">Craft estimates assume you know the recipe and can use its station and cooldown. Available stacks can affect purchase costs. TradeSkillMaster estimates daily sales for an average EU auction house. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>.</p>`);
+    <p class="detail-foot">Estimates assume access to all listed professions, recipes, tools, stations and cooldowns. Available stacks can affect purchase costs. TradeSkillMaster estimates daily sales for an average EU auction house. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>.</p>`);
   return true;
 }
 
@@ -841,24 +838,9 @@ function refreshVisibleMarket() {
   if (document.visibilityState === 'visible') void loadMarket();
 }
 
-function loadCatalog(id) {
-  if (!catalogRequests.has(id)) {
-    const request = fetch(`./${id}.json`).then(async response => {
-      if (!response.ok) throw new Error(`Catalog returned HTTP ${response.status}.`);
-      const catalog = await response.json();
-      if (!Array.isArray(catalog?.recipes)) throw new Error('Recipe catalog is incomplete.');
-      return catalog;
-    }).catch(error => {
-      catalogRequests.delete(id);
-      throw error;
-    });
-    catalogRequests.set(id, request);
-  }
-  return catalogRequests.get(id);
-}
-
 function renderCatalog(catalog) {
   state.catalog = catalog;
+  $('catalog-warning').hidden = !catalog.incomplete;
   const categories = [...new Set(state.catalog.recipes.map(categoryOf))].sort(byName.compare);
   $('category').insertAdjacentHTML('beforeend', categories.map(category => `<option value="${html(category)}">${html(category)}</option>`).join(''));
   $('legacy-control').hidden = !state.catalog.recipes.some(isLegacy);
@@ -1100,6 +1082,7 @@ function resetProfessionView() {
   $('rows').innerHTML = '<tr><td class="table-empty" colspan="8">Loading recipes…</td></tr>';
   $('result-count').textContent = 'Loading recipes…';
   $('catalog-credit').textContent = '';
+  $('catalog-warning').hidden = true;
   $('leveling-title-range').textContent = '';
   $('leveling-content').innerHTML = '<p class="leveling-note">Loading the leveling path…</p>';
 }
@@ -1127,7 +1110,7 @@ async function selectProfession() {
 
   try {
     const catalog = await loadCatalog(selected);
-    if (selected !== profession || state.catalog === catalog) return;
+    if (selected !== profession || state.catalog?.recipes === catalog.recipes) return;
     renderCatalog(catalog);
     if (location.hash === '#leveling-materials') $('leveling-materials')?.scrollIntoView();
   } catch (error) {

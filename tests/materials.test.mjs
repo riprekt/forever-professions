@@ -187,6 +187,19 @@ test('Cheapest can buy the remainder of an intermediate after crafting a whole b
   assert.equal(line.crafts[0].batches, 1);
 });
 
+test('Cheapest still mixes purchases when only a nested recipe has a batch yield', () => {
+  const output = recipe(1, 1, [material(2, 5)]);
+  const intermediate = recipe(2, 1, [material(3, 1)]);
+  const batched = recipe(3, 3, [material(4, 1)]);
+  const plan = createMaterialPlanner([output, intermediate, batched], marketPrices([[2, 30], [4, 70]]), {
+    strategy: 'cheapest',
+  })(output);
+  assert.equal(plan.cost, 130);
+  assert.equal(plan.reagents[0].buyQuantity, 2);
+  assert.equal(plan.reagents[0].crafts[0].batches, 3);
+  assert.equal(plan.reagents[0].crafts[0].reagents[0].crafts[0].batches, 1);
+});
+
 test('Cheapest buys an uncraftable nested reagent and prefers buying on a tie', () => {
   const output = recipe(1, 1, [material(2, 1), material(5, 1)]);
   const intermediate = recipe(2, 1, [material(3, 1)]);

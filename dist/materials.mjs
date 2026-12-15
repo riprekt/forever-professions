@@ -25,12 +25,15 @@ function recipeOption(recipe, batches, materials) {
   return {
     recipeId: recipe.id,
     name: recipe.name,
+    profession: recipe.profession,
     batches,
     quantity: recipe.quantity * batches,
     cost: materials.cost,
     reagents: materials.reagents,
     skill: recipe.skill,
+    skillApproximate: recipe.skillApproximate,
     station: recipe.station,
+    tools: recipe.tools,
     cooldownSeconds: recipe.cooldownSeconds,
   };
 }
@@ -42,7 +45,9 @@ export function createMaterialPlanner(recipes, quotes, { basis = 'market', strat
 
   for (const recipe of recipes) {
     if (isBound(recipe)) purchasableQuotes.delete(recipe.itemId);
-    if (!canCraft(recipe)) continue;
+    // Essence exchanges form a closed loop. Cheapest can buy a starting
+    // essence, but forcing every exchange in Craft would have no raw input.
+    if (!canCraft(recipe) || (strategy === 'craft' && recipe.essenceExchange)) continue;
     const candidates = craftable.get(recipe.itemId) ?? [];
     candidates.push(recipe);
     craftable.set(recipe.itemId, candidates);
@@ -60,16 +65,27 @@ export function createMaterialPlanner(recipes, quotes, { basis = 'market', strat
     return directReagents.get(recipe);
   }
 
+  // If every reachable craft produces one unit, all costs scale linearly.
+  // Only a batch yield somewhere in the chain can make a partial craft cheaper.
+  function hasBatchYield(id, visited = new Set()) {
+    const candidates = craftable.get(id);
+    if (!candidates || visited.has(id)) return false;
+    visited.add(id);
+    return candidates.some(recipe => recipe.quantity > 1 ||
+      recipe.reagents.some(reagent => hasBatchYield(reagent.id, visited)));
+  }
+
   function getCraftPlan(id, quantity, path, candidates, buyUnitCost) {
     if (path.has(id)) return null;
     const nextPath = new Set(path);
     nextPath.add(id);
+    const fullOnly = (candidates.length === 1 && buyUnitCost === null) || !hasBatchYield(id);
     let plans = new Map([[0, { cost: 0, batches: 0, produced: 0, crafts: [] }]]);
 
     for (const candidate of candidates) {
       const withCandidate = new Map(plans);
       const maxBatches = Math.ceil(quantity / candidate.quantity);
-      const minBatches = candidates.length === 1 && buyUnitCost === null ? maxBatches : 1;
+      const minBatches = fullOnly ? maxBatches : 1;
 
       for (let batches = minBatches; batches <= maxBatches; batches++) {
         const materials = planMaterials(candidate, batches, nextPath);

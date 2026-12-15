@@ -1,0 +1,153 @@
+{
+  "source": "WoW Forever game client and player armories via ForeverDB",
+  "sourceUrl": "https://foreverdb.net/crafters",
+  "build": "1.60.1.71346",
+  "snapshotDate": "2026-12-15",
+  "sources": [
+    { "name": "ForeverDB recipe and player armory observations", "url": "https://foreverdb.net/crafters" },
+    { "name": "Reagent quantities", "url": "https://wago.tools/db2/SpellReagents?build=1.60.1.71346" },
+    { "name": "Recipe outputs and yields", "url": "https://wago.tools/db2/SpellEffect?build=1.60.1.71346" },
+    { "name": "Item bindings and vendor price per stack", "url": "https://wago.tools/db2/ItemSparse?build=1.60.1.71346" },
+    { "name": "First Aid trainer skills", "url": "https://www.icy-veins.com/wow-forever/first-aid/" },
+    { "name": "Tanning Rack requirements", "url": "https://www.wow-professions.com/forever/tanning-rack" },
+    { "name": "Salt Shaker effect and cooldown", "url": "https://foreverdb.net/spell/19566" },
+    { "name": "Salt Shaker skill and yield", "url": "https://wowforevercompass.com/questions/salt-shaker/" }
+  ],
+  "recipes": [
+    {
+      "id": 17180, "itemId": 12655, "name": "Enchanted Thorium Bar",
+      "profession": "Enchanting", "skill": 250, "tools": ["Runed Truesilver Rod"],
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 12359, "name": "Thorium Bar", "quantity": 1 },
+        { "id": 11176, "name": "Dream Dust", "quantity": 3 }
+      ]
+    },
+    {
+      "id": 17181, "itemId": 12810, "name": "Enchanted Leather",
+      "profession": "Enchanting", "skill": 250, "tools": ["Runed Truesilver Rod"],
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 8170, "name": "Rugged Leather", "quantity": 1 },
+        { "id": 16202, "name": "Lesser Eternal Essence", "quantity": 1 }
+      ]
+    },
+    {
+      "id": 1244431, "itemId": 118, "name": "Minor Healing Potion",
+      "profession": "First Aid", "skill": 1,
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 3371, "name": "Empty Vial", "quantity": 1, "vendorBuy": 4 },
+        { "id": 2678, "name": "Mild Spices", "quantity": 1, "vendorBuy": 2 },
+        { "id": 2447, "name": "Peacebloom", "quantity": 1 }
+      ]
+    },
+    {
+      "id": 1244433, "itemId": 929, "name": "Healing Potion",
+      "profession": "First Aid", "skill": 110,
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 3372, "name": "Leaded Vial", "quantity": 1, "vendorBuy": 40 },
+        { "id": 2692, "name": "Hot Spices", "quantity": 1, "vendorBuy": 40 },
+        { "id": 2453, "name": "Bruiseweed", "quantity": 1 }
+      ]
+    },
+    {
+      "id": 2881, "itemId": 2318, "name": "Light Leather",
+      "profession": "Leatherworking", "skill": 1,
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 2934, "name": "Ruined Leather Scraps", "quantity": 3 }
+      ]
+    },
+    {
+      "id": 20648, "itemId": 2319, "name": "Medium Leather",
+      "profession": "Leatherworking", "skill": 75,
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 2318, "name": "Light Leather", "quantity": 4 }
+      ]
+    },
+    {
+      "id": 20649, "itemId": 4234, "name": "Heavy Leather",
+      "profession": "Leatherworking", "skill": 125,
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 2319, "name": "Medium Leather", "quantity": 5 }
+      ]
+    },
+    {
+      "id": 3772, "itemId": 4255, "name": "Green Leather Armor",
+      "profession": "Leatherworking", "skill": 130,
+      "quantity": 1, "quality": 2, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 4234, "name": "Heavy Leather", "quantity": 9 },
+        { "id": 2605, "name": "Green Dye", "quantity": 2, "vendorBuy": 100 },
+        { "id": 2321, "name": "Fine Thread", "quantity": 4, "vendorBuy": 100 }
+      ]
+    },
+    {
+      "id": 3818, "itemId": 4236, "name": "Cured Heavy Hide",
+      "profession": "Leatherworking", "skill": 135,
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 4235, "name": "Heavy Hide", "quantity": 1 },
+        { "id": 4289, "name": "Salt", "quantity": 3, "vendorBuy": 50 }
+      ]
+    },
+    {
+      "id": 20650, "itemId": 4304, "name": "Thick Leather",
+      "profession": "Leatherworking", "skill": 175,
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 4234, "name": "Heavy Leather", "quantity": 6 }
+      ]
+    },
+    {
+      "id": 7156, "itemId": 5966, "name": "Guardian Gloves",
+      "profession": "Leatherworking", "skill": 185,
+      "quantity": 1, "quality": 2, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 4234, "name": "Heavy Leather", "quantity": 4 },
+        { "id": 4236, "name": "Cured Heavy Hide", "quantity": 1 },
+        { "id": 4291, "name": "Silken Thread", "quantity": 1, "vendorBuy": 500 }
+      ]
+    },
+    {
+      "id": 9206, "itemId": 7387, "name": "Dusky Belt",
+      "profession": "Leatherworking", "skill": 190,
+      "quantity": 1, "quality": 2, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 4234, "name": "Heavy Leather", "quantity": 10 },
+        { "id": 4305, "name": "Bolt of Silk Cloth", "quantity": 2 },
+        { "id": 2325, "name": "Black Dye", "quantity": 2, "vendorBuy": 1000 },
+        { "id": 7071, "name": "Iron Buckle", "quantity": 1 }
+      ]
+    },
+    {
+      "id": 22331, "itemId": 8170, "name": "Rugged Leather",
+      "profession": "Leatherworking", "skill": 225,
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 4304, "name": "Thick Leather", "quantity": 6 }
+      ]
+    },
+    {
+      "id": 19047, "itemId": 15407, "name": "Cured Rugged Hide",
+      "profession": "Leatherworking", "skill": 225, "station": "Tanning Rack",
+      "quantity": 2, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 8171, "name": "Rugged Hide", "quantity": 1 },
+        { "id": 15409, "name": "Refined Deeprock Salt", "quantity": 1 }
+      ]
+    },
+    {
+      "id": 19566, "itemId": 15409, "name": "Refined Deeprock Salt",
+      "profession": "Leatherworking", "skill": 250, "tools": ["Salt Shaker"], "cooldownSeconds": 255600,
+      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
+      "reagents": [
+        { "id": 8150, "name": "Deeprock Salt", "quantity": 1 }
+      ]
+    }
+  ]
+}

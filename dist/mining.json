@@ -1,0 +1,43 @@
+{
+  "source": "Blizzard game client via Forever Forge and ForeverDB",
+  "sourceUrl": "https://foreverdb.net/profession/mining",
+  "build": "1.60.1.71346",
+  "snapshotDate": "2026-12-15",
+  "sources": [
+    {
+      "name": "Forever Forge client smelting recipes, yields and item metadata",
+      "url": "https://wow-forever-forge.com/data/professions/mining.json"
+    },
+    {
+      "name": "ForeverDB Mining recipes and trainers",
+      "url": "https://foreverdb.net/profession/mining"
+    },
+    {
+      "name": "SKTools smelting skill requirements, sources and stations",
+      "url": "https://sktools.gg/forever/professions/mining"
+    },
+    {
+      "name": "WoW Professions Azerothium and Heavy Thorium smelting",
+      "url": "https://www.wow-professions.com/forever/mining-changes"
+    },
+    {
+      "name": "ForeverDB Coal vendor observations",
+      "url": "https://foreverdb.net/item/3857-coal"
+    }
+  ],
+  "recipes": [
+    {"id":2657,"itemId":2840,"name":"Copper Bar","skill":1,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":2770,"name":"Copper Ore","quantity":1}],"quality":1,"icon":"inv_ingot_02","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Learned with Mining","availability":"observed"},
+    {"id":3304,"itemId":3576,"name":"Tin Bar","skill":65,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":2771,"name":"Tin Ore","quantity":1}],"quality":1,"icon":"inv_ingot_05","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Mining trainer","availability":"observed"},
+    {"id":2659,"itemId":2841,"name":"Bronze Bar","skill":65,"skillApproximate":false,"quantity":2,"category":"Smelted Bars","reagents":[{"id":2840,"name":"Copper Bar","quantity":1},{"id":3576,"name":"Tin Bar","quantity":1}],"quality":1,"icon":"inv_ingot_bronze","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Mining trainer","availability":"observed"},
+    {"id":2658,"itemId":2842,"name":"Silver Bar","skill":75,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":2775,"name":"Silver Ore","quantity":1}],"quality":2,"icon":"inv_ingot_01","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Mining trainer","availability":"observed"},
+    {"id":3307,"itemId":3575,"name":"Iron Bar","skill":125,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":2772,"name":"Iron Ore","quantity":1}],"quality":1,"icon":"inv_ingot_iron","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Mining trainer","availability":"observed"},
+    {"id":3308,"itemId":3577,"name":"Gold Bar","skill":155,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":2776,"name":"Gold Ore","quantity":1}],"quality":2,"icon":"inv_ingot_03","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Mining trainer","availability":"observed"},
+    {"id":3569,"itemId":3859,"name":"Steel Bar","skill":165,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":3575,"name":"Iron Bar","quantity":1},{"id":3857,"name":"Coal","quantity":1,"vendorBuy":500}],"quality":1,"icon":"inv_ingot_steel","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Mining trainer","availability":"observed"},
+    {"id":10097,"itemId":3860,"name":"Mithril Bar","skill":175,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":3858,"name":"Mithril Ore","quantity":1}],"quality":1,"icon":"inv_ingot_06","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Mining trainer","availability":"observed"},
+    {"id":14891,"itemId":11371,"name":"Dark Iron Bar","skill":230,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":11370,"name":"Dark Iron Ore","quantity":8}],"quality":1,"icon":"inv_ingot_mithril","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Black Forge","source":"Gloom'rel · Blackrock Depths","availability":"observed"},
+    {"id":10098,"itemId":6037,"name":"Truesilver Bar","skill":230,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":7911,"name":"Truesilver Ore","quantity":1}],"quality":2,"icon":"inv_ingot_08","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Mining trainer","availability":"observed"},
+    {"id":16153,"itemId":12359,"name":"Thorium Bar","skill":250,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":10620,"name":"Thorium Ore","quantity":1}],"quality":1,"icon":"inv_ingot_07","isNew":false,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Mining trainer","availability":"observed"},
+    {"id":1249637,"itemId":249726,"name":"Azerothium Bar","skill":275,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":249426,"name":"Pitchblende","quantity":2},{"id":3857,"name":"Coal","quantity":1,"vendorBuy":500}],"quality":2,"icon":"inv_ingot_livingsteel","isNew":true,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Forge","source":"Mining trainer","availability":"observed"},
+    {"id":1306126,"itemId":251291,"name":"Heavy Thorium Bar","skill":300,"skillApproximate":false,"quantity":1,"category":"Smelted Bars","reagents":[{"id":248815,"name":"Heavy Thorium Ore","quantity":1}],"quality":2,"icon":"item_elementiumbar","isNew":true,"legacy":false,"bindOnPickup":false,"bindingKnown":true,"tradeable":true,"station":"Molten Foundry","source":"Mining trainer","availability":"observed"}
+  ]
+}

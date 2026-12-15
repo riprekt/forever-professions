@@ -303,7 +303,8 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
 .detail-meta { margin-top: .45rem; color: var(--muted); font-size: .9rem; }
 .detail-reason { border-left: 2px solid #a68463; padding-left: .8rem; margin: 1.4rem 0; color: var(--muted); }
 .detail-list { margin-top: 1.45rem; }
-.detail-list > div, .material-row { display: flex; justify-content: space-between; gap: 1rem; padding: .58rem 0; border-bottom: 1px solid var(--line); }
+.detail-list > div, .material-row { padding: .58rem 0; border-bottom: 1px solid var(--line); }
+.detail-list > div { display: flex; justify-content: space-between; gap: 1rem; }
 .detail-list dt, .muted { color: var(--muted); }
 .detail-list > div:last-child { border-bottom-color: #705b56; font-weight: 700; }
 .detail-heading { margin-top: 1.65rem; margin-bottom: .35rem; font: 400 1.45rem var(--serif); }
@@ -381,13 +382,14 @@ dialog::backdrop { background: #100d14ab; backdrop-filter: blur(2px); }
 .margin-values th:first-child { text-align: left; }
 .margin-values .price { white-space: normal; }
 .material-list { list-style: none; padding: 0; margin: 0; }
-.material-info, .craft-input { display: flex; min-width: 0; }
-.material-info { align-items: flex-start; gap: .6rem; }
-.material-info > .item-icon { --item-icon-size: 27px; }
+.material-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .6rem; overflow-wrap: anywhere; }
+.material-row > .item-icon { --item-icon-size: 27px; }
+.material-row > .craft-step { grid-column: 2 / -1; }
+.craft-step .price { white-space: normal; }
 .material-row small, .craft-input small { display: block; color: var(--quiet); }
 .craft-breakdown { margin-top: .9rem; }
 .craft-breakdown > summary { color: var(--gold); cursor: pointer; }
-.craft-input { align-items: center; gap: .45rem; }
+.craft-input { display: flex; min-width: 0; align-items: center; gap: .45rem; }
 .craft-input .item-icon { --item-icon-size: 20px; border-radius: 4px; }
 .craft-step { margin: .4rem 0 .45rem; padding-left: .65rem; border-left: 1px solid #6f5445; font-size: .85rem; }
 .craft-step summary { color: var(--gold); cursor: pointer; }
