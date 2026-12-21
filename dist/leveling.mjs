@@ -81,7 +81,7 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
     const previous = preparations.get(item.id);
     preparations.set(item.id, {
       id: item.id,
-      name: prep.name,
+      name: prep.outputName ?? prep.name,
       crafts: crafts + (previous?.crafts ?? 0),
       quantity: produced + (previous?.quantity ?? 0),
       training: previous?.training ?? training,
@@ -143,6 +143,11 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
   }
 
   if (routeSkill !== 300) throw new Error('The leveling path must reach skill 300.');
+
+  // Keep a crafted tool even when the selected range ends before its first use.
+  for (const { id, quantity } of tools) {
+    if (!equipped.has(id) && stock.has(id)) stock.set(id, stock.get(id) - quantity);
+  }
 
   return {
     steps,

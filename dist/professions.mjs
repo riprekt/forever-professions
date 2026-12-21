@@ -1,6 +1,6 @@
 import { PROFESSIONS } from './catalogs.mjs';
 
-export const PROFESSION_NAMES = [...PROFESSIONS.values(), 'Mining', 'Enchanting', 'Leatherworking', 'First Aid'];
+export const PROFESSION_NAMES = [...PROFESSIONS.values(), 'Mining', 'Leatherworking', 'First Aid'];
 
 // The client lists a few Alchemy recipes above the usual leveling cap.
 export function maxSkill(name) {

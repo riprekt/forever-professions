@@ -27,7 +27,7 @@ const PREFERENCES = 'craft-ledger:preferences';
 const levelingPaths = new Map([...PROFESSIONS.keys()].map(id => [id, getLevelingRoutes(id)]));
 let profession;
 const SOURCE_NAMES = { vendor: 'Vendor', market: '5-day market value', lowest: 'Lowest buyout' };
-const ITEM_RARITIES = new Map([[1, 'Common'], [2, 'Uncommon'], [3, 'Rare'], [4, 'Epic']]);
+const ITEM_RARITIES = new Map([[1, 'Common'], [2, 'Uncommon'], [3, 'Rare'], [4, 'Epic'], [5, 'Legendary']]);
 const OPPORTUNITY_METHOD_NAMES = { buy: 'Buy', craft: 'Craft', cheapest: 'Cheapest', either: 'Buy or Craft' };
 const sortValue = {
   skill: entry => entry.recipe.skill,
@@ -122,8 +122,11 @@ function recipeLabel(recipe) {
   return `<span class="item-name">${itemLabel(recipe.itemId, recipe.name, recipe.quality)}</span>`;
 }
 
-function itemIcon(itemId, quality = ITEM_QUALITIES[itemId]) {
-  const file = itemIconFiles[itemId];
+function recipeIcon(recipe) {
+  return itemIcon(recipe.itemId, recipe.quality, recipe.spellIcon);
+}
+
+function itemIcon(itemId, quality = ITEM_QUALITIES[itemId], file = itemIconFiles[itemId]) {
   const image = file ? `<img src="https://static.icy-veins.com/wp/static/icydb/wowf/icons/${file}.webp" alt="" decoding="async" loading="lazy">` : '';
   const rarity = itemId > 0 && ITEM_RARITIES.has(quality) ? ` data-quality="${quality}"` : '';
   return `<span class="item-icon"${rarity} aria-hidden="true">${image}</span>`;
@@ -190,12 +193,17 @@ function matches(entry) {
   if (state.profitFilter === 'unpriced' && hasProfitEstimate(entry)) return false;
   if (!matchesRanges(entry, state.ranges)) return false;
   if (!state.query) return true;
-  const names = [recipe.name, recipe.itemId, recipe.id, ...recipe.reagents.map(reagent => reagent.name)].join(' ').toLowerCase();
+  const names = [recipe.name, recipe.outputName, recipe.effect, recipe.itemId, recipe.id, ...recipe.reagents.map(reagent => reagent.name)].join(' ').toLowerCase();
   return state.query.split(/\s+/).every(term => names.includes(term));
 }
 
-function strategyCell(cost, profit) {
+function strategyCell(cost, profit, costOnly) {
+  if (costOnly) return `<td class="strategy-column"><span class="strategy-cost">Cost</span><strong>${money(cost)}</strong></td>`;
   return `<td class="strategy-column"><strong class="strategy-profit ${priceColor(profit)}">${money(profit, true)}</strong><span class="strategy-cost">Cost ${money(cost)}</span></td>`;
+}
+
+function recipeYield(recipe) {
+  return recipe.outputName ? `${recipe.outputName} × ${integer.format(recipe.quantity)}` : `Makes ${integer.format(recipe.quantity)}`;
 }
 
 function dailyVolume(value) {
@@ -236,16 +244,18 @@ function renderRows() {
     : 'No recipes match the current filters.';
   rows.innerHTML = entries.slice(start, start + PAGE_SIZE).map(({ recipe, buy, craft, craftProfit, cheapest, cheapestProfit, opportunity, restriction }) => {
     const notes = [categoryOf(recipe)];
-    if (recipe.quantity > 1) notes.push(`Makes ${integer.format(recipe.quantity)}`);
+    const costOnly = buy.reason === 'non-item';
+    if (recipe.effect) notes.push(recipe.effect);
+    if (recipe.quantity > 1) notes.push(recipeYield(recipe));
     if (isLegacy(recipe)) notes.push('Legacy');
     else if (buy.reason === 'bound') notes.push('Bound');
     const score = restriction ? `<span class="item-restriction">${html(restrictionLabel(restriction, recipe))}</span>`
       : opportunity.score > 0 ? `<span class="item-opportunity">Score ${html(formatOpportunity(opportunity))}</span>` : '';
     return `<tr data-id="${html(recipe.id)}">
-      <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${itemIcon(recipe.itemId, recipe.quality)}<span>${recipeLabel(recipe)}<span class="item-sub">${html(notes.join(' · '))}</span>${score}</span></button></td>
+      <td><button class="recipe-button" type="button" data-recipe="${html(recipe.id)}">${recipeIcon(recipe)}<span>${recipeLabel(recipe)}<span class="item-sub">${html(notes.join(' · '))}</span>${score}</span></button></td>
       <td class="skill-column">${recipe.skill == null ? '—' : integer.format(recipe.skill)}</td>
-      <td class="sale-column">${money(buy.revenue)}</td>${volumeCell(buy.soldPerDay)}
-      ${strategyCell(buy.cost, buy.profit)}${strategyCell(craft.cost, craftProfit)}${strategyCell(cheapest.cost, cheapestProfit)}
+      <td class="sale-column">${recipe.effect ? '<span class="muted">Service</span>' : money(buy.revenue)}</td>${volumeCell(buy.soldPerDay)}
+      ${strategyCell(buy.cost, buy.profit, costOnly)}${strategyCell(craft.cost, craftProfit, costOnly)}${strategyCell(cheapest.cost, cheapestProfit, costOnly)}
       <td class="open-column" aria-hidden="true"><span class="chevron"></span></td></tr>`;
   }).join('') || `<tr><td class="table-empty" colspan="8">${empty}</td></tr>`;
   if (focusedRecipe) rows.querySelector(`[data-recipe="${CSS.escape(focusedRecipe)}"]`)?.focus({ preventScroll: true });
@@ -328,7 +338,7 @@ function levelingStep({ from, to, yellow, recipe, crafts, materials, preparation
     <button type="button" class="leveling-skill" id="leveling-step-${from}" aria-label="Ingredients for skill ${from} to ${to}" aria-controls="leveling-materials" aria-pressed="false">${from}–${to}</button>
     <div>
       <div class="leveling-recipe">
-        <button type="button" class="recipe-button" data-leveling-recipe="${recipe.id}">${itemIcon(recipe.itemId, recipe.quality)}${recipeLabel(recipe)}</button>
+        <button type="button" class="recipe-button" data-leveling-recipe="${recipe.id}">${recipeIcon(recipe)}${recipeLabel(recipe)}</button>
         <span class="leveling-crafts">${to > yellow ? '≈' : ''}${integer.format(crafts)} crafts</span>
       </div>
       <p class="leveling-source">${source}${recipe.station ? ` · ${html(recipe.station)}` : ''}</p>
@@ -737,7 +747,8 @@ function renderDetails(id) {
   const { reason, revenue, fee, net, salePrice, saleSource, soldPerDay } = buy;
   const loading = $('status').dataset.state === 'loading';
   const notes = [categoryOf(recipe)];
-  if (reason !== 'non-item') notes.push(`Makes ${integer.format(recipe.quantity)}`);
+  if (reason !== 'non-item') notes.push(recipeYield(recipe));
+  if (recipe.effect) notes.push(recipe.effect);
   if (recipe.skill != null) notes.unshift(`Skill ${recipe.skillApproximate ? '≈' : ''}${integer.format(recipe.skill)}`);
   if (recipe.specialization) notes.push(recipe.specialization);
   if (recipe.cooldownSeconds) notes.push(`${craftingTime(recipe.cooldownSeconds)} cooldown`);
@@ -745,7 +756,8 @@ function renderDetails(id) {
   if (restriction) warnings.push(`My Professions · ${html(restrictionLabel(restriction, recipe))}. Profit and Opportunity are hidden.`);
   if (isLegacy(recipe)) warnings.push('This recipe is flagged as legacy in the game data. Its availability in WoW: Forever is unconfirmed.');
   else if (recipe.availability === 'client') warnings.push('The game client lists this recipe. Its in-game acquisition is unconfirmed.');
-  if (reason === 'non-item') warnings.push('This recipe modifies an existing item. The ledger estimates its material cost.');
+  if (recipe.effect) warnings.push('This enchant is applied directly to gear. Estimates cover materials only.');
+  else if (reason === 'non-item') warnings.push('This recipe modifies an existing item. The ledger estimates its material cost.');
   else if (reason === 'bound') warnings.push('The crafted item is bound and cannot be sold on the auction house.');
   else if (reason === 'unknown-binding') warnings.push('The crafted item’s tradeability is unverified.');
   else if (!loading && !state.market) warnings.push('Auction prices are unavailable for this view.');
@@ -764,7 +776,7 @@ function renderDetails(id) {
 
   const detail = $('recipe-detail');
   renderCraftDetails(detail, `
-    <div class="detail-title">${itemIcon(recipe.itemId, recipe.quality)}<div><h2 id="recipe-title">${marketItemName(recipe.itemId, recipe.name, recipe.quality)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
+    <div class="detail-title">${recipeIcon(recipe)}<div><h2 id="recipe-title">${marketItemName(recipe.itemId, recipe.name, recipe.quality)}</h2><p class="detail-meta">${html(notes.join(' · '))}</p></div></div>
     ${warnings.map(warning => `<p class="detail-reason">${warning}</p>`).join('')}
     ${comparison(entry)}
     ${renderMarginChart(margin, { fee: state.fee, strategy: state.marginStrategy, loading: loading && !state.market?.history, money })}
@@ -780,6 +792,7 @@ function renderDetails(id) {
     ${craft.usedCrafting ? `<details class="craft-breakdown" data-step="craft-materials"><summary>Craft materials</summary>
       ${craftWarning ? `<p class="comparison-note">${craftWarning}</p>` : ''}
       <ul class="material-list">${materialPlan(craft, 'craft')}</ul></details>` : ''}
+    ${recipe.source ? `<p class="detail-meta">Source · ${html(recipe.source)}</p>` : ''}
     ${recipe.station ? `<p class="detail-meta">Crafting station · ${html(recipe.station)}</p>` : ''}
     ${recipe.tools?.length ? `<p class="detail-meta">Required tools · ${html(recipe.tools.join(', '))}</p>` : ''}
     <p class="detail-foot">${state.profile ? 'Material plans use My Professions and assume you know the recipes and have the required tools and stations.' : 'Estimates assume access to all listed professions, recipes, tools, stations and cooldowns.'} Available stacks can affect purchase costs. TradeSkillMaster estimates daily sales for an average EU auction house. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>.</p>`);

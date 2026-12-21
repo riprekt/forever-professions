@@ -35,6 +35,22 @@ const ragePotion = {
 };
 const greaterArcaneProtection = auctionRecipe(13497, 'Recipe: Greater Arcane Protection Potion', 'recipe-greater-arcane-protection-potion');
 
+function vendorFormula(id, name, vendor, vendorBuy, vendorOnly = false) {
+  return {
+    source: `Vendor · ${vendor}`,
+    link: `https://www.wowhead.com/forever/item=${id}`,
+    items: [{ id, name: `Formula: ${name}`, quantity: 1, vendorBuy, vendorOnly }],
+  };
+}
+
+const lesserIntellect = vendorFormula(6349, 'Enchant 2H Weapon - Lesser Intellect', 'Kithas or Tilli Thistlefuzz', 500);
+const minorManaOil = vendorFormula(20752, 'Minor Mana Oil', 'Enchanting Supplies', 3_000);
+const lesserWizardOil = vendorFormula(20753, 'Lesser Wizard Oil', 'Enchanting Supplies', 4_000);
+const lesserManaOil = vendorFormula(20754, 'Lesser Mana Oil', 'Kania', 10_000);
+const wizardOil = vendorFormula(20755, 'Wizard Oil', 'Kania', 20_000);
+const greaterStamina = vendorFormula(16217, 'Enchant Shield - Greater Stamina', "Daniel Bartlett or Mythrin'dir", 12_000, true);
+const majorStamina = vendorFormula(16221, 'Enchant Chest - Major Stamina', 'Qia', 16_000);
+
 export const LEVELING_PATHS = {
   tailoring: {
     trainers: 'https://www.wow-professions.com/forever/tailoring-trainers',
@@ -131,6 +147,31 @@ export const LEVELING_PATHS = {
       { id: 7259, to: 235, yellow: 210, gray: 250, unlock: natureProtection },
       { id: 11465, to: 265, yellow: 250, gray: 290, fee: 12_000 },
       { id: 17554, to: 300, yellow: 280, gray: 320, unlock: greaterDefense },
+    ],
+  },
+  enchanting: {
+    trainers: 'https://www.wow-professions.com/forever/enchanting-trainers',
+    note: 'Keep your runed rods. You can enchant the same piece of gear repeatedly. Buy the bind-on-pickup Greater Stamina shield formula on your enchanter.',
+    tools: [
+      { id: 6218, name: 'Runed Copper Rod', quantity: 1, recipeId: 7421, requiredTool: true },
+      { id: 6339, name: 'Runed Silver Rod', quantity: 1, recipeId: 7795, requiredTool: true },
+      { id: 11130, name: 'Runed Golden Rod', quantity: 1, recipeId: 13628, requiredTool: true },
+      { id: 11145, name: 'Runed Truesilver Rod', quantity: 1, recipeId: 13702, requiredTool: true },
+    ],
+    steps: [
+      { id: 7421, to: 2, yellow: 5, gray: 10 },
+      { id: 7418, to: 20, yellow: 20, gray: 25 },
+      { id: 7420, to: 70, yellow: 70, gray: 110, fee: 50 },
+      { id: 14807, to: 125, yellow: 110, gray: 150, fee: 200 },
+      { id: 7795, to: 126, yellow: 130, gray: 170, fee: 1_000 },
+      { id: 7863, to: 160, yellow: 150, gray: 190, fee: 1_400 },
+      { id: 13628, to: 161, yellow: 175, gray: 215, fee: 2_500 },
+      { id: 13637, to: 200, yellow: 180, gray: 220, fee: 2_800 },
+      { id: 13661, to: 210, yellow: 200, gray: 240, fee: 3_600 },
+      { id: 13702, to: 211, yellow: 220, gray: 260, fee: 4_000 },
+      { id: 13815, to: 250, yellow: 230, gray: 270, fee: 4_400 },
+      { id: 25127, to: 265, yellow: 260, gray: 280, unlock: lesserManaOil },
+      { id: 20017, to: 300, yellow: 285, gray: 325, unlock: greaterStamina },
     ],
   },
 };
@@ -314,6 +355,66 @@ const alternatives = {
         17554: [
           { to: 290 },
           { id: 17577, to: 300, yellow: 305, gray: 345, unlock: greaterArcaneProtection },
+        ],
+      },
+    },
+  },
+  enchanting: {
+    budget: {
+      note: 'Keep your rods. The list compares buying extra Motes of Magic with making them from Strange Dust. Buy both oil formulas from Kania and the Greater Stamina shield formula on your enchanter.',
+      changes: {
+        7418: [
+          { id: 1245320, to: 3, yellow: 10, gray: 15, prep: true },
+          { to: 21 },
+        ],
+        7420: [{ to: 85 }],
+        14807: [
+          { id: 7457, to: 100, yellow: 100, gray: 140, fee: 250 },
+          { id: 7771, to: 110, yellow: 110, gray: 150, fee: 200 },
+          { to: 129 },
+        ],
+        7795: [{ to: 130 }],
+        7863: [{ id: 13501, to: 160, yellow: 155, gray: 195, fee: 1_500 }],
+        13637: [{ to: 185 }],
+        13661: [{ to: 205 }],
+        13702: [{ to: 206 }],
+        13815: [
+          { id: 13746, to: 225, yellow: 225, gray: 265, fee: 4_200 },
+          { to: 250 },
+        ],
+        25127: [{ to: 270 }],
+        20017: [
+          { to: 275 },
+          { id: 25128, to: 295, yellow: 285, gray: 305, unlock: wizardOil },
+          { to: 300 },
+        ],
+      },
+    },
+    fastest: {
+      buyIntermediates: true,
+      note: 'Keep your rods and switch enchants early for reliable skill gains. Buy the Greater Stamina shield formula on your enchanter and the Major Stamina chest formula from Qia.',
+      changes: {
+        14807: [
+          { to: 110 },
+          { id: 7793, to: 125, yellow: 130, gray: 170, unlock: lesserIntellect },
+        ],
+        7863: [
+          { to: 150 },
+          { id: 25125, to: 160, yellow: 160, gray: 180, unlock: minorManaOil },
+        ],
+        13637: [{ to: 180 }],
+        13661: [
+          { to: 200 },
+          { id: 25126, to: 210, yellow: 210, gray: 230, unlock: lesserWizardOil },
+        ],
+        13815: [
+          { to: 230 },
+          { id: 13917, to: 250, yellow: 250, gray: 290, fee: 5_400 },
+        ],
+        25127: [{ id: 13948, to: 265, yellow: 270, gray: 310, fee: 6_500 }],
+        20017: [
+          { to: 285 },
+          { id: 20026, to: 300, yellow: 295, gray: 335, unlock: majorStamina },
         ],
       },
     },

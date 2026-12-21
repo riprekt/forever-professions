@@ -156,6 +156,62 @@ test('a late Budget Alchemy range compares Stonescale Oil with crafting it in ba
   assert.equal(craft.materials.find(({ id }) => id === 13478).quantity, 1);
 });
 
+test('Enchanting routes make each rod once and only vendor leftover wands and oils', () => {
+  for (const path of getLevelingRoutes('enchanting')) {
+    const plan = route('enchanting', path);
+    for (const tool of path.tools) {
+      assert.equal(plan.steps.find(step => step.id === tool.recipeId).crafts, 1);
+      assert.equal(plan.materials.some(item => item.id === tool.id), false);
+      assert.equal(plan.vendorStock.has(tool.id), false);
+    }
+    assert.ok(plan.steps.some(step => step.recipe.itemId === null));
+    assert.ok([...plan.vendorStock.keys()].every(id => [11288, 20745, 20746, 20747, 20750].includes(id)));
+    assert.equal(plan.materials.find(item => item.id === 16217).quantity, 1);
+  }
+});
+
+test('ending a range right after making a rod or spanner keeps the tool out of vendor proceeds', () => {
+  for (const profession of ['enchanting', 'engineering']) {
+    for (const path of getLevelingRoutes(profession)) {
+      for (const { recipeId } of path.tools) {
+        if (!recipeId) continue;
+        const target = path.steps.find(step => step.id === recipeId).to;
+        const plan = route(profession, path, { current: target - 1, target });
+        assert.equal(plan.steps[0].id, recipeId);
+        assert.equal(estimateLevelingVendorSales(plan).total, 0);
+      }
+    }
+  }
+});
+
+test('Budget Enchanting reserves the first Mote for the rod and compares purchases with whole batches', () => {
+  const plans = budgetPlans('enchanting', { current: 1, target: 21 });
+  const quotes = completeQuotes(plans);
+  const compare = price => {
+    quotes.set(10940, { market: price });
+    const { plan } = chooseLevelingPlan(plans, quotes, 'market');
+    return new Map(plan.materials.map(({ id, quantity }) => [id, quantity]));
+  };
+  // Dust to Motes gives three per craft. The skill-up craft supplies the first three of 18.
+  const craft = compare(5);
+  assert.equal(craft.get(247786), 1);
+  assert.equal(craft.get(10940), 6);
+  const buy = compare(100);
+  assert.equal(buy.get(247786), 16);
+  assert.equal(buy.get(10940), 1);
+});
+
+test('a late Enchanting range budgets the required rod and bound formula once without selling gear enchants', () => {
+  const [plan] = budgetPlans('enchanting', { current: 295, target: 300 });
+  assert.deepEqual(plan.steps.flatMap(step => step.preparations.map(({ id, quantity }) => [id, quantity])), [[11145, 1]]);
+  assert.equal(plan.recipeFees, 4_000);
+  const { materials } = priceLevelingPlan(plan, new Map([[16217, { market: 1 }]]), 'market');
+  const formula = materials.find(item => item.id === 16217);
+  assert.equal(formula.source, 'vendor');
+  assert.equal(formula.cost, 12_000);
+  assert.equal(estimateLevelingVendorSales(plan).total, 0);
+});
+
 test('Budget compares remaining costs after using saved inventory, including unpriced stock', () => {
   const plans = budgetPlans('alchemy');
   const quotes = completeQuotes(plans);
@@ -257,7 +313,7 @@ test('Runecloth Shoulders can price bolts and the raw cloth for the whole range 
 });
 
 test('the alternative routes reach 300 with distinct cost and craft tradeoffs', () => {
-  for (const profession of ['tailoring', 'blacksmithing', 'alchemy']) {
+  for (const profession of ['tailoring', 'blacksmithing', 'alchemy', 'enchanting']) {
     const [simple, budget, fastest] = getLevelingRoutes(profession).map(path => route(profession, path));
     for (const plan of [simple, budget, fastest]) {
       assert.equal(plan.steps[0].from, 1);
@@ -392,11 +448,13 @@ test('vendor proceeds include batch yields and distinguish zero prices from miss
 test('all curated leveling paths have vendor prices for their crafted outputs', () => {
   for (const profession of Object.keys(LEVELING_PATHS)) {
     const { recipes } = JSON.parse(readFileSync(new URL(`../dist/${profession}.json`, import.meta.url)));
-    const outputIds = new Map(recipes.map(({ id, itemId }) => [id, itemId]));
+    const recipesById = new Map(recipes.map(recipe => [recipe.id, recipe]));
     const paths = getLevelingRoutes(profession);
     for (const path of paths) {
       for (const { id } of [...path.steps, ...(path.optionalPrep ?? [])]) {
-        const price = VENDOR_SELL_PRICES[outputIds.get(id)];
+        const { itemId, effect } = recipesById.get(id);
+        if (itemId === null && effect) continue; // Applied enchants don't create items to sell.
+        const price = VENDOR_SELL_PRICES[itemId];
         assert.ok(Number.isSafeInteger(price) && price >= 0, `Missing vendor price for ${profession} recipe ${id}`);
       }
       for (const plan of buildLevelingPlans(path, recipes)) {

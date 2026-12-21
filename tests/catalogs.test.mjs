@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { loadCatalog, PROFESSIONS } from '../dist/catalogs.mjs';
+import { buildLedger } from '../dist/ledger.mjs';
 import { getEconomics, getMarketDays } from '../dist/market.mjs';
 import { getMarginHistory } from '../dist/margins.mjs';
 import { createMaterialPlanner } from '../dist/materials.mjs';
@@ -54,6 +55,76 @@ test('a failed supporting catalog leaves the active ledger available and can be 
   assert.equal(recovered.incomplete, false);
   assert.ok(recovered.materialRecipes.some(r => r.profession === 'Alchemy'));
   assert.equal(recovered.recipes, partial.recipes);
+});
+
+test('Enchanting is a single shared catalog with distinct live and legacy recipes', () => {
+  const { recipes, materialRecipes } = catalogs.get('enchanting');
+  assert.equal(PROFESSION_NAMES.filter(name => name === 'Enchanting').length, 1);
+  assert.equal(new Set(recipes.map(r => r.id)).size, recipes.length);
+  for (const id of [17180, 17181]) {
+    const shared = materialRecipes.filter(r => r.id === id);
+    assert.equal(shared.length, 1);
+    assert.ok(recipes.includes(shared[0]));
+    assert.equal(shared[0].skill, 250);
+    assert.equal(shared[0].availability, 'observed');
+  }
+  const wands = recipes.filter(r => r.itemId === 217287);
+  assert.equal(wands.find(r => !r.legacy).id, 14810);
+  assert.equal(wands.find(r => r.legacy).id, 439134);
+  for (const r of recipes) {
+    assert.ok(r.itemId ? itemIconFiles[r.itemId] : r.spellIcon && r.effect, r.name);
+    for (const item of r.reagents) {
+      assert.ok(itemIconFiles[item.id] && ITEM_QUALITIES[item.id], item.name);
+    }
+  }
+});
+
+test('a direct enchant prices materials without treating the spell or gear as an auction', () => {
+  const catalog = catalogs.get('enchanting');
+  const crusader = recipe(catalog, 20034);
+  assert.equal(crusader.itemId, null);
+  assert.deepEqual(crusader.tools, ['Runed Arcanite Rod']);
+  const quotes = new Map([
+    [14344, { market: 100 }], [12811, { market: 250 }],
+    [crusader.id, { market: 5000, soldPerDay: 15 }],
+  ]);
+  const { entries: [entry] } = buildLedger({ ...catalog, recipes: [crusader] }, quotes);
+  assert.equal(entry.buy.reason, 'non-item');
+  assert.equal(entry.buy.soldPerDay, null);
+  assert.deepEqual([entry.buy.cost, entry.craft.cost, entry.cheapest.cost], [900, 900, 900]);
+  assert.deepEqual([entry.buy.profit, entry.craftProfit, entry.cheapestProfit], [null, null, null]);
+  assert.equal(entry.opportunity.score, null);
+  assert.equal(getMarginHistory(crusader, catalog.materialRecipes, priceHistory(quotes)), null);
+});
+
+test('Dust to Motes sells three items and can supply a wand in one batch', () => {
+  const catalog = catalogs.get('enchanting');
+  const quotes = new Map([[10940, { market: 6 }], [247786, { market: 20, soldPerDay: 1 }]]);
+  const motes = getEconomics(recipe(catalog, 1245320), quotes);
+  assert.equal(motes.revenue, 60);
+  assert.equal(motes.profit, 51);
+  const wand = recipe(catalog, 1245321);
+  assert.equal(getEconomics(wand, quotes).cost, 48); // Simple Wood and one vendor Mote
+  const plan = createMaterialPlanner(catalog.materialRecipes, quotes, { strategy: 'cheapest' })(wand);
+  assert.equal(plan.cost, 44);
+  assert.equal(line(plan, 247786).surplus, 2);
+});
+
+test('a bound runed rod can use Blacksmithing and Mining at the saved skill thresholds', () => {
+  const catalog = catalogs.get('enchanting');
+  const rod = recipe(catalog, 7795);
+  const quotes = new Map([
+    [6339, { market: 500 }], [6338, { market: 100 }], [2842, { market: 30 }],
+    [2775, { market: 10 }], [2835, { market: 1 }], [10940, { market: 1 }],
+    [10938, { market: 1 }], [1210, { market: 1 }],
+  ]);
+  assert.equal(getEconomics(rod, quotes).reason, 'bound');
+  const cost = (Blacksmithing, Mining) => createMaterialPlanner(catalog.materialRecipes, quotes, {
+    strategy: 'cheapest', profile: { skills: { Enchanting: 100, Blacksmithing, Mining }, allowCooldowns: true },
+  })(rod).cost;
+  assert.equal(cost(79, 75), 108);
+  assert.equal(cost(80, 74), 42);
+  assert.equal(cost(80, 75), 22);
 });
 
 function greenhammerQuotes() {

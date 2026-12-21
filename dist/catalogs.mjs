@@ -3,6 +3,7 @@ export const PROFESSIONS = new Map([
   ['blacksmithing', 'Blacksmithing'],
   ['engineering', 'Engineering'],
   ['alchemy', 'Alchemy'],
+  ['enchanting', 'Enchanting'],
 ]);
 
 // Mining and the smaller supporting trades supply materials, without adding ledger tabs.

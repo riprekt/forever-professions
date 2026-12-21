@@ -15,24 +15,6 @@
   ],
   "recipes": [
     {
-      "id": 17180, "itemId": 12655, "name": "Enchanted Thorium Bar",
-      "profession": "Enchanting", "skill": 250, "tools": ["Runed Truesilver Rod"],
-      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
-      "reagents": [
-        { "id": 12359, "name": "Thorium Bar", "quantity": 1 },
-        { "id": 11176, "name": "Dream Dust", "quantity": 3 }
-      ]
-    },
-    {
-      "id": 17181, "itemId": 12810, "name": "Enchanted Leather",
-      "profession": "Enchanting", "skill": 250, "tools": ["Runed Truesilver Rod"],
-      "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
-      "reagents": [
-        { "id": 8170, "name": "Rugged Leather", "quantity": 1 },
-        { "id": 16202, "name": "Lesser Eternal Essence", "quantity": 1 }
-      ]
-    },
-    {
       "id": 1244431, "itemId": 118, "name": "Minor Healing Potion",
       "profession": "First Aid", "skill": 1,
       "quantity": 1, "quality": 1, "bindingKnown": true, "tradeable": true, "availability": "observed",
