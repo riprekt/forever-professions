@@ -51,6 +51,19 @@ const wizardOil = vendorFormula(20755, 'Wizard Oil', 'Kania', 20_000);
 const greaterStamina = vendorFormula(16217, 'Enchant Shield - Greater Stamina', "Daniel Bartlett or Mythrin'dir", 12_000, true);
 const majorStamina = vendorFormula(16221, 'Enchant Chest - Major Stamina', 'Qia', 16_000);
 
+const wickedLeatherGauntlets = {
+  source: 'Vendor · Werg Thickblade or Leonard Porter',
+  link: 'https://www.wowhead.com/forever/item=15725/pattern-wicked-leather-gauntlets',
+  items: [{ id: 15725, name: 'Pattern: Wicked Leather Gauntlets', quantity: 1, vendorBuy: 12_000, vendorOnly: true }],
+};
+const runicLeatherHeadband = {
+  source: 'Vendor · Jase Farlane',
+  link: 'https://www.wowhead.com/forever/item=15756/pattern-runic-leather-headband',
+  items: [{ id: 15756, name: 'Pattern: Runic Leather Headband', quantity: 1, vendorBuy: 22_000, vendorOnly: true }],
+};
+const tooledLeatherBoots = auctionRecipe(252865, 'Pattern: Tooled Leather Boots', 'pattern-tooled-leather-boots');
+const blueSuedeBracers = auctionRecipe(252888, 'Pattern: Blue Suede Bracers', 'pattern-blue-suede-bracers');
+
 export const LEVELING_PATHS = {
   tailoring: {
     trainers: 'https://www.wow-professions.com/forever/tailoring-trainers',
@@ -174,9 +187,30 @@ export const LEVELING_PATHS = {
       { id: 20017, to: 300, yellow: 285, gray: 325, unlock: greaterStamina },
     ],
   },
+  leatherworking: {
+    trainers: 'https://www.wow-professions.com/forever/leatherworking-trainers',
+    note: 'Buy the Wicked Leather Gauntlets and Runic Leather Headband patterns on your leatherworker. Both bind on pickup.',
+    steps: [
+      { id: 2152, to: 40, yellow: 30, gray: 60 },
+      { id: 3756, to: 90, yellow: 70, gray: 100, fee: 150 },
+      { id: 7135, to: 120, yellow: 115, gray: 140, fee: 400 },
+      { id: 3764, to: 150, yellow: 145, gray: 170, fee: 500 },
+      { id: 7151, to: 180, yellow: 170, gray: 190, fee: 1_200 },
+      { id: 10507, to: 205, yellow: 200, gray: 220, fee: 3_000 },
+      { id: 10548, to: 235, yellow: 225, gray: 245, fee: 4_000 },
+      { id: 19049, to: 265, yellow: 255, gray: 275, unlock: wickedLeatherGauntlets },
+      { id: 19082, to: 300, yellow: 285, gray: 305, unlock: runicLeatherHeadband },
+    ],
+  },
 };
 
 const runeclothHeadband = auctionRecipe(14498, 'Pattern: Runecloth Headband', 'pattern-runecloth-headband');
+const curedLightHide = { id: 3816, to: 40, yellow: 50, gray: 70, fee: 50, prep: true };
+const darkLeatherBelt = { id: 3766, to: 125, yellow: 125, gray: 150, fee: 400 };
+const finishWithBracers = [
+  { to: 275 },
+  { id: 1255019, to: 300, yellow: 295, gray: 315, unlock: blueSuedeBracers },
+];
 const alternatives = {
   tailoring: {
     budget: {
@@ -416,6 +450,69 @@ const alternatives = {
           { to: 285 },
           { id: 20026, to: 300, yellow: 295, gray: 335, unlock: majorStamina },
         ],
+      },
+    },
+  },
+  leatherworking: {
+    budget: {
+      note: 'Keep the leather, cured hides and Fine Leather Belts you make. The list compares buying and crafting any extras. Buy the gauntlet and headband patterns on your leatherworker.',
+      changes: {
+        2152: [
+          { id: 2881, to: 30, yellow: 20, gray: 40, prep: true },
+          curedLightHide,
+        ],
+        3756: [
+          { to: 70 },
+          { id: 3759, to: 80, yellow: 80, gray: 110, fee: 200 },
+        ],
+        7135: [
+          { id: 3817, to: 95, yellow: 90, gray: 105, fee: 200, prep: true },
+          { id: 3763, to: 105, yellow: 85, gray: 115, fee: 300, prep: true },
+          darkLeatherBelt,
+        ],
+        3764: [
+          { id: 20649, to: 130, yellow: 125, gray: 135, fee: 1_000, prep: true },
+          { id: 3818, to: 143, yellow: 135, gray: 145, fee: 500, prep: true },
+          { to: 150 },
+        ],
+        7151: [
+          { to: 165 },
+          { id: 7156, to: 175, yellow: 185, gray: 205, fee: 2_400 },
+          { id: 10487, to: 195, yellow: 195, gray: 215, fee: 2_000 },
+        ],
+        19082: finishWithBracers,
+      },
+    },
+    fastest: {
+      buyIntermediates: true,
+      note: 'Save the cured hides and Fine Leather Belts you make. Buy extra hides and the Tooled Leather Boots and Blue Suede Bracers patterns. The gauntlet and headband patterns bind on pickup.',
+      changes: {
+        2152: [{ to: 30 }, curedLightHide],
+        3756: [
+          { to: 60 },
+          { id: 3759, to: 70, yellow: 80, gray: 110, fee: 200 },
+          { id: 3763, to: 80, yellow: 85, gray: 115, fee: 300, prep: true },
+          { id: 3817, to: 90, yellow: 90, gray: 105, fee: 200, prep: true },
+        ],
+        7135: [{ to: 115 }, darkLeatherBelt],
+        3764: [
+          { id: 3818, to: 135, yellow: 135, gray: 145, fee: 500, prep: true },
+          { id: 7147, to: 150, yellow: 155, gray: 175, fee: 1_000 },
+        ],
+        7151: [
+          { to: 165 },
+          { id: 7156, to: 185, yellow: 185, gray: 205, fee: 2_400 },
+        ],
+        10507: [{ id: 10518, to: 205, yellow: 205, gray: 225, fee: 3_500 }],
+        10548: [
+          { to: 225 },
+          { id: 10558, to: 235, yellow: 230, gray: 250, fee: 4_500 },
+        ],
+        19049: [
+          { to: 240 },
+          { id: 1255042, to: 265, yellow: 260, gray: 280, unlock: tooledLeatherBoots },
+        ],
+        19082: finishWithBracers,
       },
     },
   },

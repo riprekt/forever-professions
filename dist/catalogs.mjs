@@ -4,9 +4,10 @@ export const PROFESSIONS = new Map([
   ['engineering', 'Engineering'],
   ['alchemy', 'Alchemy'],
   ['enchanting', 'Enchanting'],
+  ['leatherworking', 'Leatherworking'],
 ]);
 
-// Mining and the smaller supporting trades supply materials, without adding ledger tabs.
+// Mining and First Aid supply materials without adding ledger tabs.
 const sources = new Map([...PROFESSIONS, ['mining', 'Mining'], ['intermediates', null]]);
 const requests = new Map();
 

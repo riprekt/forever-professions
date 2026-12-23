@@ -212,6 +212,48 @@ test('a late Enchanting range budgets the required rod and bound formula once wi
   assert.equal(estimateLevelingVendorSales(plan).total, 0);
 });
 
+test('Leatherworking prices the two bound patterns at their vendors and only buys patterns in range', () => {
+  const [simple, , fastest] = getLevelingRoutes('leatherworking');
+  const plan = route('leatherworking', simple, { current: 235, target: 300 });
+  const quotes = new Map([[15725, { market: 1 }], [15756, { market: 1 }]]);
+  const { materials } = priceLevelingPlan(plan, quotes, 'market');
+  assert.deepEqual(materials.filter(item => quotes.has(item.id)).map(({ id, source, cost }) => [id, source, cost]), [
+    [15725, 'vendor', 12_000], [15756, 'vendor', 22_000],
+  ]);
+  const late = route('leatherworking', fastest, { current: 275, target: 300 });
+  assert.deepEqual(late.steps.map(step => step.id), [1255019]);
+  assert.deepEqual(late.materials.filter(item => item.name.startsWith('Pattern:')).map(item => item.id), [252888]);
+});
+
+test('Leatherworking applies cured hides and Fine Leather Belts to later crafts before selling the surplus', () => {
+  const [, budget, fastest] = getLevelingRoutes('leatherworking');
+  const plan = route('leatherworking', budget, { current: 80, target: 125 });
+  const belt = plan.steps.find(step => step.id === 3766);
+  assert.equal(belt.crafts, 20);
+  assert.deepEqual(belt.preparations.map(({ id, quantity }) => [id, quantity]), [[4233, 4]]);
+  assert.equal(plan.materials.find(item => item.id === 4232).quantity, 20);
+  assert.equal(plan.vendorStock.has(4233), false);
+  assert.equal(plan.vendorStock.get(4246), 1);
+
+  const fast = route('leatherworking', fastest);
+  assert.equal(fast.materials.some(item => [4231, 4233, 4246].includes(item.id)), false);
+  assert.equal(fast.materials.find(item => item.id === 4236).quantity, 25);
+  assert.equal(fast.craftCount, 302);
+});
+
+test('Budget Leatherworking can craft belts from scraps while buying cured hides for a late start', () => {
+  const plans = budgetPlans('leatherworking', { current: 105, target: 125 });
+  const quotes = completeQuotes(plans);
+  quotes.set(2934, { market: 1 });
+  const { plan } = chooseLevelingPlan(plans, quotes, 'market');
+  const quantities = new Map(plan.materials.map(({ id, quantity }) => [id, quantity]));
+  assert.equal(quantities.get(2934), 360);
+  assert.equal(quantities.get(4233), 20);
+  assert.equal(quantities.has(4246), false);
+  assert.equal(plan.recipeFees, 700);
+  assert.deepEqual(plan.steps[0].preparations.map(({ id, quantity }) => [id, quantity]), [[2318, 120], [4246, 20]]);
+});
+
 test('Budget compares remaining costs after using saved inventory, including unpriced stock', () => {
   const plans = budgetPlans('alchemy');
   const quotes = completeQuotes(plans);
@@ -313,7 +355,7 @@ test('Runecloth Shoulders can price bolts and the raw cloth for the whole range 
 });
 
 test('the alternative routes reach 300 with distinct cost and craft tradeoffs', () => {
-  for (const profession of ['tailoring', 'blacksmithing', 'alchemy', 'enchanting']) {
+  for (const profession of ['tailoring', 'blacksmithing', 'alchemy', 'enchanting', 'leatherworking']) {
     const [simple, budget, fastest] = getLevelingRoutes(profession).map(path => route(profession, path));
     for (const plan of [simple, budget, fastest]) {
       assert.equal(plan.steps[0].from, 1);

@@ -1,6 +1,9 @@
 // SellPrice in copper per item for the leveling recipe outputs.
 // WoW: Forever build 1.60.1.71346 via https://wago.tools/db2/ItemSparse?build=1.60.1.71346
+// Leatherworking uses https://wago.tools/db2/ItemSparse?build=1.60.1.71542
 export const VENDOR_SELL_PRICES = {
+  2304: 15,
+  2318: 15,
   2455: 10,
   2458: 15,
   2852: 67,
@@ -16,6 +19,15 @@ export const VENDOR_SELL_PRICES = {
   3483: 965,
   3827: 120,
   3835: 1106,
+  4231: 110,
+  4233: 200,
+  4234: 150,
+  4236: 225,
+  4239: 71,
+  4242: 347,
+  4246: 125,
+  4247: 1049,
+  4249: 703,
   4305: 600,
   4334: 550,
   4339: 1250,
@@ -34,6 +46,10 @@ export const VENDOR_SELL_PRICES = {
   4406: 600,
   5631: 30,
   5766: 1338,
+  5961: 1089,
+  5962: 2794,
+  5964: 2609,
+  5966: 1374,
   5997: 5,
   6040: 1315,
   6052: 300,
@@ -53,6 +69,11 @@ export const VENDOR_SELL_PRICES = {
   7964: 40,
   7966: 200,
   7969: 250,
+  8173: 1000,
+  8176: 2922,
+  8193: 8708,
+  8197: 7158,
+  8198: 4013,
   8949: 200,
   9179: 1000,
   9187: 600,
@@ -82,6 +103,8 @@ export const VENDOR_SELL_PRICES = {
   13867: 12570,
   14048: 2000,
   14103: 9716,
+  15083: 6872,
+  15094: 14155,
   15992: 250,
   15994: 2500,
   15997: 10,
@@ -92,4 +115,7 @@ export const VENDOR_SELL_PRICES = {
   20750: 1000,
   247754: 5,
   247786: 1,
+  // These two items have zero prices in the client table.
+  252545: 10442, // https://www.wowhead.com/forever/item=252545/tooled-leather-boots
+  252559: 10094, // https://questcorehq.com/wowdb/forever/auctions/item/252559/blue-suede-bracers
 };

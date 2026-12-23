@@ -57,6 +57,62 @@ test('a failed supporting catalog leaves the active ledger available and can be 
   assert.equal(recovered.recipes, partial.recipes);
 });
 
+test('Leatherworking shares one catalog across professions and separates legacy patterns', () => {
+  const { recipes, materialRecipes } = catalogs.get('leatherworking');
+  assert.equal(PROFESSION_NAMES.filter(name => name === 'Leatherworking').length, 1);
+  assert.deepEqual(materialRecipes.filter(r => r.profession === 'Leatherworking'), recipes);
+  assert.equal(new Set(recipes.map(r => r.id)).size, recipes.length);
+  const pants = recipes.filter(r => r.name === 'Guardian Pants');
+  assert.equal(pants.find(r => !r.legacy).id, 7147);
+  assert.equal(pants.find(r => r.legacy).id, 439114);
+  for (const r of recipes) {
+    assert.ok(itemIconFiles[r.itemId], r.name);
+    for (const item of r.reagents) assert.ok(itemIconFiles[item.id] && ITEM_QUALITIES[item.id], item.name);
+  }
+});
+
+test('Leatherworking records specialist patterns, station requirements and bound outputs', () => {
+  const catalog = catalogs.get('leatherworking');
+  const cloak = recipe(catalog, 22927);
+  assert.equal(cloak.specialization, 'Tribal Leatherworking');
+  assert.equal(cloak.station, 'Sewing Machine');
+  const boots = recipe(catalog, 1255045);
+  assert.equal(boots.reagents.find(item => item.id === 7067).quantity, 2);
+  assert.equal(getEconomics(boots, new Map([[boots.itemId, { market: 50000 }]])).reason, 'bound');
+});
+
+test('Cured Rugged Hide makes a pair and respects the Salt Shaker cooldown', () => {
+  const catalog = catalogs.get('leatherworking');
+  const pants = recipe(catalog, 1255029);
+  const quotes = new Map([
+    [15407, { market: 500 }], [8171, { market: 50 }], [15409, { market: 100 }], [8150, { market: 10 }],
+  ]);
+  const hides = (Leatherworking, allowCooldowns = true) => line(createMaterialPlanner(catalog.materialRecipes, quotes, {
+    strategy: 'cheapest', profile: { skills: { Leatherworking }, allowCooldowns },
+  })(pants), 15407);
+  assert.equal(hides(224).cost, 500);
+  assert.equal(hides(249).cost, 150);
+  assert.equal(hides(300, false).cost, 150);
+  const hide = hides(300);
+  assert.equal(hide.cost, 60);
+  assert.equal(hide.surplus, 1);
+  assert.equal(hide.crafts[0].station, 'Tanning Rack');
+  const [salt] = line(hide.crafts[0], 15409).crafts;
+  assert.deepEqual(salt.tools, ['Salt Shaker']);
+  assert.equal(salt.cooldownSeconds, 71 * 3600);
+});
+
+test('Blacksmithing can use Guardian Gloves once the leatherworker reaches 165', () => {
+  const catalog = catalogs.get('blacksmithing');
+  const gloves = (Leatherworking) => line(createMaterialPlanner(catalog.materialRecipes, new Map(), {
+    profile: { skills: { Blacksmithing: 300, Leatherworking }, allowCooldowns: true },
+  })(recipe(catalog, 9954)), 5966);
+  assert.equal(gloves(164).crafts.length, 0);
+  const [craft] = gloves(165).crafts;
+  assert.equal(craft.recipeId, 7156);
+  assert.equal(line(craft, 4236).crafts[0].skill, 125);
+});
+
 test('Enchanting is a single shared catalog with distinct live and legacy recipes', () => {
   const { recipes, materialRecipes } = catalogs.get('enchanting');
   assert.equal(PROFESSION_NAMES.filter(name => name === 'Enchanting').length, 1);
