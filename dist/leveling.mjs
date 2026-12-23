@@ -26,13 +26,14 @@ function addMaterial(list, item, quantity) {
   });
 }
 
-export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, craftIntermediates) {
+export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, craftIntermediates, inventory, limits) {
   if (!isLevelingRange(range)) throw new Error('Invalid leveling skill range.');
   const { current, target } = range;
   const recipesById = new Map(recipes.map(recipe => [recipe.id, recipe]));
   const shopping = new Map();
   const stock = new Map();
   const prepRecipes = new Map();
+  const remainingBatches = new Map(limits);
   const preparing = new Set();
   const equipped = new Set();
   const learned = new Set();
@@ -60,24 +61,37 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
     if (missing <= 0) return;
 
     const option = prepRecipes.get(item.id);
-    if (!option || option.recipe.skill > skill || preparing.has(item.id)) {
+    // A rod must exist before converting dust for it. Buy the initial mote instead.
+    const needsUnfinishedTool = option && tools.some(tool => preparing.has(tool.id) &&
+      tool.requiredTool && option.recipe.tools?.includes(tool.name));
+    if (!option || option.recipe.skill > skill || preparing.has(item.id) || needsUnfinishedTool) {
       addMaterial(shopping, item, missing);
       return;
     }
 
     const { recipe: prep, fee } = option;
+    // Earlier shopping lines already claim that much of Have, even before a prep recipe is learned.
+    const have = inventory?.[item.id];
+    const committed = shopping.get(item.id)?.quantity ?? 0;
+    const owned = Number.isSafeInteger(have) ? Math.max(0, have - committed) : 0;
+    const limit = remainingBatches.get(prep.id) ?? Infinity;
+    const crafts = Math.min(limit, Math.ceil(Math.max(0, missing - owned) / prep.quantity));
+    if (Number.isFinite(limit)) remainingBatches.set(prep.id, limit - crafts);
+    const produced = prep.quantity * crafts;
+    // Keep Have editable. Use whole-batch output first so spare inventory never becomes vendor stock.
+    if (owned || produced < missing) addMaterial(shopping, item, Math.max(0, missing - produced));
+    if (!crafts) return;
+
     const training = fee && !learned.has(prep.id) ? { skill: prep.skill, fee } : null;
     if (training) recipeFees += fee;
     learned.add(prep.id);
     usedRecipes.add(prep.id);
 
-    const crafts = Math.ceil(missing / prep.quantity);
     preparing.add(item.id);
     prepareTools(prep, preparations, skill);
     for (const reagent of prep.reagents) take(reagent, reagent.quantity * crafts, preparations, skill);
     preparing.delete(item.id);
-    const produced = prep.quantity * crafts;
-    stock.set(item.id, produced - missing);
+    stock.set(item.id, Math.max(0, produced - missing));
     const previous = preparations.get(item.id);
     preparations.set(item.id, {
       id: item.id,
@@ -161,14 +175,21 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
   };
 }
 
-export function buildLevelingPlans(path, recipes, range) {
-  if (path.key !== 'budget') return [buildLevelingPlan(path, recipes, range)];
+export function buildLevelingPlans(path, recipes, range, inventory, comparePreps = path.key === 'budget') {
+  if (!comparePreps) return [buildLevelingPlan(path, recipes, range, undefined, inventory)];
 
   const learnedPreps = path.steps.filter(step => step.prep).map(({ id }) => id);
   const prepIds = new Set([...learnedPreps, ...(path.optionalPrep ?? []).map(({ id }) => id)]);
+  // Skip combinations that change nothing for this range and stock. Making
+  // every extra part exposes all reachable preparation recipes, including
+  // nested ones. Buying a part can only remove those requirements.
+  const all = buildLevelingPlan(path, recipes, range, prepIds, inventory);
+  const used = new Set(all.steps.flatMap(step => step.preparations.map(item => item.id)));
+  const outputs = new Map(recipes.map(recipe => [recipe.id, recipe.itemId]));
   // Compare whole-route choices so each option shares its stock and one-time fees across steps.
-  const choices = [new Set(learnedPreps)];
+  const choices = [new Set(path.buyIntermediates ? [] : learnedPreps)];
   for (const id of prepIds) {
+    if (!used.has(outputs.get(id))) continue;
     choices.push(...choices.map(choice => {
       const alternate = new Set(choice);
       if (alternate.has(id)) alternate.delete(id);
@@ -176,7 +197,83 @@ export function buildLevelingPlans(path, recipes, range) {
       return alternate;
     }));
   }
-  return choices.map(choice => buildLevelingPlan(path, recipes, range, choice));
+  return choices.map(choice => choice.size === prepIds.size ? all : buildLevelingPlan(path, recipes, range, choice, inventory));
+}
+
+export function buildRouteOptions(paths, recipes, range, inventory) {
+  // Budget is a price comparison over all recipe lists, including each card's
+  // original plan. Keep the actual plan so costs, instructions and sales agree.
+  const candidates = [];
+  const splits = [];
+  const routes = paths.map(path => {
+    const options = buildLevelingPlans(path, recipes, range, inventory, true);
+    for (const plan of options) plan.path = path;
+    candidates.push(...options);
+    const plan = options[0];
+    const split = preparationSplits(path, recipes, range, inventory);
+    if (split) splits.push(split);
+    return { key: path.key, name: path.name, note: path.note, plan, plans: [plan] };
+  });
+  const budget = routes.find(route => route.key === 'budget');
+  budget.plans = [budget.plan, ...candidates.filter(plan => plan !== budget.plan)];
+  budget.splits = splits;
+  return routes;
+}
+
+// Price the material lines affected by each extra batch. A handful of cheap
+// bolts may be worth buying even when making the entire order is cheaper
+// than buying the entire order. Test whole batches, then rebuild the winning
+// combination to reconcile shared ingredients, tools, stock and fees.
+function preparationSplits(path, recipes, range, inventory) {
+  const ids = new Set([...path.steps.filter(step => step.prep), ...(path.optionalPrep ?? [])].map(step => step.id));
+  if (!ids.size) return null;
+  const build = limits => buildLevelingPlan(path, recipes, range, ids, inventory, limits);
+  const craft = build();
+  const preps = craft.steps.flatMap(step => step.preparations);
+  const options = recipes.filter(recipe => ids.has(recipe.id)).map(recipe => {
+    const uses = preps.filter(prep => prep.id === recipe.itemId);
+    const batches = uses.reduce((n, prep) => n + prep.crafts, 0);
+    const fee = uses.find(prep => prep.training)?.training.fee ?? 0;
+    return { recipe, batches, fee };
+  }).filter(option => option.batches);
+  if (!options.length) return null;
+  const buy = buildLevelingPlan(path, recipes, range, new Set(), inventory);
+  const quantities = new Map(buy.materials.map(item => [item.id, item.quantity]));
+  return (quotes, basis) => {
+    const limits = new Map();
+    const needs = new Map(quantities);
+    let mixed = false;
+    for (const { recipe, batches, fee } of options) {
+      const { id, itemId, reagents, quantity } = recipe;
+      const output = buy.materials.find(item => item.id === itemId);
+      if (!output) continue;
+      const amount = (item, delta) => (needs.get(item.id) ?? 0) + delta;
+      function cost(item, delta) {
+        const quantity = amount(item, delta) - (inventory?.[item.id] ?? 0);
+        if (quantity <= 0) return 0;
+        return priceReagent({ ...item, quantity }, quotes, basis).cost ?? Infinity;
+      }
+      let best = Infinity;
+      let count = 0;
+      for (let n = 0; n <= batches; n++) {
+        let total = cost(output, -quantity * n) + (n ? fee : 0);
+        for (const item of reagents) total += cost(item, n * item.quantity);
+        if (total < best) {
+          best = total;
+          count = n;
+        }
+      }
+      if (count > 0 && count < batches) mixed = true;
+      limits.set(id, count);
+      for (const item of reagents) needs.set(item.id, amount(item, count * item.quantity));
+    }
+    return mixed ? { ...build(limits), path } : null;
+  };
+}
+
+export function chooseRoutePlan(route, quotes, basis, inventory) {
+  const extra = route.splits?.map(split => split(quotes, basis)).filter(Boolean) ?? [];
+  return chooseLevelingPlan([...route.plans, ...extra], quotes, basis, inventory);
 }
 
 export function estimateLevelingVendorSales({ vendorStock }, vendorPrices = VENDOR_SELL_PRICES) {
@@ -204,13 +301,8 @@ export function priceLevelingPlan({ materials: list, rankFees = 0, recipeFees = 
   return { materials, missing, knownCost, total: missing ? null : knownCost };
 }
 
-function totalCraftCost(lines) {
-  return lines.some(line => line.cost === null) ? null : lines.reduce((total, line) => total + line.cost, 0);
-}
-
 export function priceLevelingCraft(step, materials, inventory, planner) {
   const remaining = new Map(materials.map(({ id, quantity }) => [id, quantity]));
-  const plan = planner(step.recipe, step.crafts, remaining);
   const stock = { ...inventory };
 
   // The direct list already used some stock. Share what remains across all preparation recipes.
@@ -219,27 +311,7 @@ export function priceLevelingCraft(step, materials, inventory, planner) {
     if (used > 0) stock[id] -= used;
   }
 
-  function priceReagentLine(reagent, direct = false) {
-    if (reagent.crafts.length) {
-      const crafts = reagent.crafts.map(craft => {
-        const reagents = craft.reagents.map(input => priceReagentLine(input));
-        return { ...craft, reagents, cost: totalCraftCost(reagents) };
-      });
-      const cost = totalCraftCost(crafts);
-      return { ...reagent, crafts, cost, unitCost: cost === null ? null : cost / reagent.quantity };
-    }
-    if (direct || reagent.blockedByCycle) return reagent;
-
-    const have = stock[reagent.id];
-    const used = Number.isSafeInteger(have) && have > 0 ? Math.min(have, reagent.quantity) : 0;
-    if (used) stock[reagent.id] -= used;
-    const need = reagent.quantity - used;
-    const cost = need === 0 ? 0 : reagent.buyUnitCost === null ? null : need * reagent.buyUnitCost;
-    return { ...reagent, need, cost, buyQuantity: cost === null ? 0 : need };
-  }
-
-  const reagents = plan.reagents.map(reagent => priceReagentLine(reagent, true));
-  return { ...plan, reagents, cost: totalCraftCost(reagents), missingReagents: reagents.filter(line => line.cost === null) };
+  return planner(step.recipe, step.crafts, remaining, stock);
 }
 
 export function chooseLevelingPlan(plans, quotes, basis, inventory) {
@@ -250,8 +322,12 @@ export function chooseLevelingPlan(plans, quotes, basis, inventory) {
     const unpriced = price.materials.filter(item => item.cost === null)
       .map(({ id, quantity }) => `${id}×${quantity}`).sort().join(',');
     const comparable = best && unpriced === best.unpriced;
-    const cheaper = comparable && (price.knownCost < best.price.knownCost ||
-      (price.knownCost === best.price.knownCost && plan.craftCount < best.plan.craftCount));
+    let cheaper = comparable && price.knownCost < best.price.knownCost;
+    if (comparable && price.knownCost === best.price.knownCost) {
+      const sales = estimateLevelingVendorSales(plan).total ?? -Infinity;
+      const previous = estimateLevelingVendorSales(best.plan).total ?? -Infinity;
+      cheaper = sales > previous || (sales === previous && plan.craftCount < best.plan.craftCount);
+    }
     if (!best || price.missing < best.price.missing || cheaper) best = { plan, price, unpriced };
   }
   return best;

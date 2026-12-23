@@ -237,17 +237,58 @@ function auctionQuote(quote, basis) {
   return { unitCost: null, source: null };
 }
 
-export function priceReagent({ id, name, quantity, vendorBuy, vendorOnly }, quotes, basis) {
-  const auction = auctionQuote(vendorOnly ? undefined : quotes?.get(id), basis);
+// Offset skips units already allocated to another ingredient in the same craft.
+export function priceReagent({ id, name, quantity, vendorBuy, vendorOnly }, quotes, basis, offset = 0) {
+  const quote = vendorOnly ? undefined : quotes?.get(id);
+  const auction = auctionQuote(quote, basis);
   const vendor = price(vendorBuy);
-  const useVendor = vendor !== null && (auction.unitCost === null || vendor < auction.unitCost);
+  const useVendor = vendor !== null && (auction.unitCost === null || vendor <= auction.unitCost);
+  if (!useVendor && auction.source === 'lowest' && (quote.book !== undefined || (quote.getBook && quantity + offset > 1))) {
+    const book = quote.getBook ? quote.getBook(id) : quote.book;
+    const line = { id, name, quantity, source: 'listings', cost: null, unitCost: null };
+    if (!book) return { ...line, availability: 'unknown' };
+
+    let remaining = quantity;
+    let cost = 0;
+    const fills = [];
+    for (const [unit, available] of book.levels) {
+      if (vendor !== null && unit >= vendor) break;
+      const skipped = Math.min(available, offset);
+      offset -= skipped;
+      const units = Math.min(remaining, available - skipped);
+      if (!units) continue;
+      fills.push({ units, unit });
+      cost += units * unit;
+      remaining -= units;
+      if (!remaining) break;
+    }
+    if (remaining && book.more && (vendor === null || book.levels.at(-1)?.[0] < vendor)) {
+      return { ...line, availability: 'truncated', shortfall: remaining, fills };
+    }
+    if (remaining && vendor === null) return { ...line, availability: 'short', shortfall: remaining, fills };
+    if (remaining) {
+      line.source = fills.length ? 'listingsVendor' : 'vendor';
+      fills.push({ units: remaining, unit: vendor, vendor: true });
+      cost += remaining * vendor;
+    }
+    return { ...line, cost, unitCost: cost / quantity, fills };
+  }
   const unitCost = useVendor ? vendor : auction.unitCost;
   const cost = unitCost === null ? null : unitCost * quantity;
   return { id, name, quantity, unitCost, cost, source: useVendor ? 'vendor' : auction.source };
 }
 
+export function combinedReagents(recipe) {
+  const byId = new Map();
+  for (const reagent of recipe.reagents) {
+    const previous = byId.get(reagent.id);
+    byId.set(reagent.id, previous ? { ...previous, quantity: previous.quantity + reagent.quantity } : reagent);
+  }
+  return [...byId.values()];
+}
+
 export function getEconomics(recipe, quotes, { fee = 0.05, basis = 'market' } = {}) {
-  const reagents = recipe.reagents.map(reagent => priceReagent(reagent, quotes, basis));
+  const reagents = combinedReagents(recipe).map(reagent => priceReagent(reagent, quotes, basis));
 
   const missingReagents = reagents.filter(reagent => reagent.cost === null);
   const cost = missingReagents.length ? null : reagents.reduce((sum, reagent) => sum + reagent.cost, 0);

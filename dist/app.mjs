@@ -1,10 +1,12 @@
 import { loadCatalog, PROFESSIONS } from './catalogs.mjs';
 import itemIconFiles from './item-icons.mjs';
 import { ITEM_QUALITIES } from './item-qualities.mjs';
-import { buildLevelingPlans, chooseLevelingPlan, estimateLevelingVendorSales, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingCraft, priceLevelingPlan } from './leveling.mjs';
+import { buildRouteOptions, chooseRoutePlan, estimateLevelingVendorSales, FULL_LEVELING_RANGE, isLevelingRange, priceLevelingCraft, priceLevelingPlan } from './leveling.mjs';
 import { getLevelingRoutes, LEVELING_PATHS } from './leveling-routes.mjs';
 import { buildLedger } from './ledger.mjs';
 import { AUCTION_HOUSE_KEY, getMarket, MARKET_TTL } from './market.mjs';
+import { getAuctionDepth, readAuctionDepth } from './auction-depth.mjs';
+import { createMaterialPlanner } from './materials.mjs';
 import { getMarginHistory } from './margins.mjs';
 import { renderMarginChart } from './margin-chart.mjs';
 import { OPPORTUNITY_HALF_WEIGHT_VOLUME } from './opportunity.mjs';
@@ -26,7 +28,7 @@ const MARKET_RETRY_INTERVAL = 2 * 60_000;
 const PREFERENCES = 'craft-ledger:preferences';
 const levelingPaths = new Map([...PROFESSIONS.keys()].map(id => [id, getLevelingRoutes(id)]));
 let profession;
-const SOURCE_NAMES = { vendor: 'Vendor', market: '5-day market value', lowest: 'Lowest buyout' };
+const SOURCE_NAMES = { vendor: 'Vendor', market: '5-day market value', lowest: 'Lowest buyout', listings: 'Current listings', listingsVendor: 'Auctions + vendor' };
 const ITEM_RARITIES = new Map([[1, 'Common'], [2, 'Uncommon'], [3, 'Rare'], [4, 'Epic'], [5, 'Legendary']]);
 const OPPORTUNITY_METHOD_NAMES = { buy: 'Buy', craft: 'Craft', cheapest: 'Cheapest', either: 'Buy or Craft' };
 const sortValue = {
@@ -52,12 +54,15 @@ const state = {
   levelingRoute: null,
   levelingStep: null,
   market: null,
+  quotes: null,
+  depth: null,
   marketLoading: false,
   marginStrategy: 'cheapest',
   profile: savedProfile,
   onlyAvailable: Boolean(savedProfile) && preferences.onlyAvailable === true,
   nextMarketCheckAt: 0,
   basis: preferences.basis === 'lowest' ? 'lowest' : 'market',
+  levelingBasis: preferences.levelingBasis === 'market' ? 'market' : 'lowest',
   fee: Number.isFinite(savedFee) && savedFee >= 0 && savedFee <= 1 ? savedFee : 0.05,
   query: '',
   category: '',
@@ -133,8 +138,9 @@ function itemIcon(itemId, quality = ITEM_QUALITIES[itemId], file = itemIconFiles
 }
 
 function updateSettingsLabel() {
-  $('leveling-basis').textContent = SOURCE_NAMES[state.basis];
-  $('settings-label').textContent = `${SOURCE_NAMES[state.basis]} · ${decimal.format(state.fee * 100)}% cut`;
+  const label = basis => basis === 'lowest' ? 'Current listings' : '5-day market value';
+  $('leveling-basis').textContent = label(state.levelingBasis);
+  $('settings-label').textContent = `${label(state.basis)} · ${decimal.format(state.fee * 100)}% cut`;
 }
 
 function hasProfitEstimate({ buy, craftProfit, cheapestProfit }) {
@@ -148,9 +154,11 @@ function isProfitable({ buy, craftProfit, cheapestProfit }) {
 function rebuildEntries() {
   updateSettingsLabel();
   if (!state.catalog) return;
-  const { entries, planMaterials } = buildLedger(state.catalog, state.market?.quotes, state);
+  if (state.depth) state.depth.collect = state.depth.ledger = new Set();
+  const { entries, planMaterials } = buildLedger(state.catalog, state.quotes, state);
   state.entries = entries;
-  state.planMaterials = planMaterials;
+  state.planMaterials = state.basis === state.levelingBasis ? planMaterials :
+    createMaterialPlanner(state.catalog.materialRecipes, state.quotes, { basis: state.levelingBasis, profile: state.profile });
   renderSummary();
   renderRows();
   renderLevelingPrices();
@@ -349,11 +357,8 @@ function levelingStep({ from, to, yellow, recipe, crafts, materials, preparation
 }
 
 function buildScopedRoutes(range) {
-  return levelingPaths.get(profession).map(route => {
-    const { key, name, note } = route;
-    const plans = buildLevelingPlans(route, state.catalog.recipes, range);
-    return { key, name, note, plans, plan: plans[0] };
-  });
+  return buildRouteOptions(levelingPaths.get(profession), state.catalog.recipes, range,
+    preferences.levelingInventory?.[profession]);
 }
 
 function isFullLevelingRange({ current, target }) {
@@ -400,7 +405,7 @@ function renderLevelingPath() {
     </form>
     <div class="leveling-route-choices" role="group" aria-label="Choose a leveling route">${choices}</div>
     <div class="leveling-intro">
-      <p class="leveling-note">Select a skill range to see its ingredients. Craft counts include preparation and vary with yellow or green skill-ups.</p>
+      <p class="leveling-note">Budget picks the lowest raw cost across all three recipe lists. Craft counts include preparation and vary with skill-ups.</p>
       <a class="leveling-link" href="#leveling-materials">Jump to shopping list</a>
     </div>
     <div class="leveling-grid">
@@ -492,15 +497,24 @@ function selectLevelingRoute(route) {
   for (const choice of $('leveling-content').querySelectorAll('[data-leveling-route]')) {
     choice.setAttribute('aria-pressed', String(choice.dataset.levelingRoute === route.key));
   }
-  $('leveling-steps').innerHTML = route.plan.steps.length
-    ? route.plan.steps.map(levelingStep).join('')
-    : '<li class="leveling-empty">You’re already at your target skill.</li>';
-  $('leveling-rank-fees').innerHTML = money(route.plan.rankFees);
-  $('leveling-recipe-fees').innerHTML = money(route.plan.recipeFees);
+  renderLevelingSteps(route.plan);
   selectLevelingStep(null);
 }
 
+function renderLevelingSteps(plan) {
+  $('leveling-steps').innerHTML = plan.steps.length
+    ? plan.steps.map(levelingStep).join('')
+    : '<li class="leveling-empty">You’re already at your target skill.</li>';
+  $('leveling-rank-fees').innerHTML = money(plan.rankFees);
+  $('leveling-recipe-fees').innerHTML = money(plan.recipeFees);
+}
+
 function selectLevelingStep(step) {
+  displayLevelingStep(step);
+  renderLevelingPrices();
+}
+
+function displayLevelingStep(step) {
   const previous = state.levelingStep;
   if (previous) $(`leveling-step-${previous.from}`)?.setAttribute('aria-pressed', 'false');
   if (step) $(`leveling-step-${step.from}`).setAttribute('aria-pressed', 'true');
@@ -515,7 +529,6 @@ function selectLevelingStep(step) {
   $('leveling-fees').hidden = Boolean(step) || current === target;
   $('leveling-materials').toggleAttribute('data-range', Boolean(step));
   renderLevelingShopping(step ?? route.plan);
-  renderLevelingPrices();
 }
 
 function levelingHaveField({ id, name }, craftKey) {
@@ -527,36 +540,54 @@ function levelingHaveField({ id, name }, craftKey) {
   </label>`;
 }
 
-function renderLevelingShopping({ materials }) {
+function renderLevelingShopping({ materials, steps }) {
   const selected = state.levelingStep;
   const shopping = $('leveling-shopping');
-  const focusedItem = document.activeElement?.dataset.levelingHave;
+  const focused = document.activeElement;
+  const focusedItem = focused?.dataset.levelingHave;
   $('leveling-shopping-columns').hidden = !materials.length;
   $('leveling-shopping-copy').hidden = !materials.length;
-  shopping.innerHTML = [...materials].sort((a, b) => byName.compare(a.name, b.name)).map(item =>
+  // Keep the Have fields for crafted intermediates available even when none
+  // have to be bought. These rows never add a purchase to the copied list.
+  const rows = new Map(materials.map(item => [item.id, { ...item }]));
+  for (const step of steps ?? []) {
+    for (const { id, name, quantity } of step.preparations) {
+      const row = rows.get(id) ?? { id, name, quantity: 0 };
+      row.crafting = (row.crafting ?? 0) + quantity;
+      rows.set(id, row);
+    }
+  }
+  shopping.innerHTML = [...rows.values()].sort((a, b) => byName.compare(a.name, b.name)).map(item =>
     `<li>
-      <span class="leveling-item">${itemIcon(item.id)}<span>${reagentLabel(item)}</span></span>
+      <span class="leveling-item">${itemIcon(item.id)}<span>${reagentLabel({ ...item, quantity: item.quantity + (item.crafting ?? 0) })}
+        ${item.crafting ? `<small>Craft ${integer.format(item.crafting)} from listed materials</small>` : ''}</span></span>
       ${levelingHaveField(item)}
-      <span class="leveling-need"><span class="sr-only">Need </span><span class="leveling-stock-label" aria-hidden="true">Need</span><span id="leveling-need-${item.id}"></span></span>
-      <span class="leveling-item-price" id="leveling-price-${item.id}"></span>
+      <span class="leveling-need"><span class="sr-only">Need </span><span class="leveling-stock-label" aria-hidden="true">Need</span><span id="leveling-need-${item.id}">0</span></span>
+      <span class="leveling-item-price" id="leveling-price-${item.id}"><small>Included</small></span>
+      <div class="leveling-fills" id="leveling-fills-${item.id}" hidden></div>
       ${selected ? `<div class="leveling-craft-details" id="leveling-craft-${item.id}" hidden></div>` : ''}
     </li>`).join('') || '<li class="leveling-empty">No materials needed.</li>';
-  if (focusedItem) shopping.querySelector(`[data-leveling-have="${focusedItem}"]`)?.focus({ preventScroll: true });
+  if (focusedItem) {
+    const field = shopping.querySelector(`[data-leveling-have="${focusedItem}"]`);
+    if (field) {
+      field.value = focused.value;
+      field.focus({ preventScroll: true });
+      field.setSelectionRange(focused.selectionStart, focused.selectionEnd);
+    }
+  }
 }
 
 function updateLevelingPlan(route, plan) {
+  const previous = route.plan;
   route.plan = plan;
   if (route !== state.levelingRoute) return;
-
-  $('leveling-recipe-fees').innerHTML = money(plan.recipeFees);
-  for (const step of plan.steps) {
-    $(`leveling-preparation-${step.from}`).innerHTML = levelingPreparations(step.preparations);
-  }
-  if (state.levelingStep) {
-    state.levelingStep = plan.steps.find(step => step.from === state.levelingStep.from);
-  } else {
-    renderLevelingShopping(plan);
-  }
+  const skill = state.levelingStep?.from;
+  const step = plan.steps.find(s => s.from <= skill && skill < s.to);
+  renderLevelingSteps(plan);
+  if (step && previous.path === plan.path) {
+    state.levelingStep = step;
+    $(`leveling-step-${step.from}`).setAttribute('aria-pressed', 'true');
+  } else displayLevelingStep(step ?? null);
 }
 
 function levelingMissingPrices(count) {
@@ -565,32 +596,42 @@ function levelingMissingPrices(count) {
 
 function renderLevelingPrices() {
   if (!state.levelingRoute) return;
-  const quotes = state.market?.quotes;
+  const { quotes, levelingBasis: basis, depth } = state;
+  if (depth) depth.collect = depth.leveling = new Set();
   const inventory = preferences.levelingInventory?.[profession];
   const totals = new Map(state.levelingRoutes.map(route => {
-    const { plan, price: cost } = chooseLevelingPlan(route.plans, quotes, state.basis, inventory);
+    const { plan, price: cost } = chooseRoutePlan(route, quotes, basis, inventory);
     if (plan !== route.plan) updateLevelingPlan(route, plan);
     $(`leveling-route-count-${route.key}`).textContent =
       `${integer.format(plan.recipeCount)} recipes · ≈${integer.format(plan.craftCount)} crafts`;
     const sale = estimateLevelingVendorSales(plan);
     const netCost = cost.total !== null && sale.total !== null ? cost.total - sale.total : null;
-    return [route.key, { cost, sale, netCost }];
+    return [route.key, { plan, cost, sale, netCost }];
   }));
   const priced = [...totals.values()].map(({ cost }) => cost.total).filter(total => total !== null);
   const routeHasSteps = state.levelingRange.current < state.levelingRange.target;
   const cheapest = routeHasSteps && priced.length > 1 ? Math.min(...priced) : null;
-  for (const [key, { cost, netCost }] of totals) {
-    const { total, knownCost } = cost;
+  for (const [key, { plan, cost, netCost }] of totals) {
+    const { total } = cost;
     const lowest = total !== null && total === cheapest;
+    const short = cost.materials.find(item => item.availability === 'short');
+    let note = '';
+    if (short) note = `${short.name} · ${integer.format(short.shortfall)} short`;
+    else if (total === null) note = levelingMissingPrices(cost.missing);
+    else if (routeHasSteps && priced.length === 1) note = 'Only fully priced route';
+    else if (lowest) note = 'Lowest raw cost';
+    if (total !== null && routeHasSteps && key === 'budget' && plan.path.key !== 'budget') {
+      note += ` · Uses ${plan.path.name} steps`;
+    }
     $(`leveling-route-price-${key}`).innerHTML = `
-      <span class="leveling-route-cost"><span>${total === null ? 'Known subtotal' : 'Raw cost'}</span>${money(total ?? knownCost)}</span>
+      <span class="leveling-route-cost"><span>Raw cost</span>${money(total)}</span>
       <span class="leveling-route-cost"><span>After vendor sales</span>${money(netCost)}</span>
-      ${lowest ? '<span class="leveling-route-price-note">Lowest raw cost</span>' : ''}`;
+      ${note ? `<span class="leveling-route-price-note">${html(note)}</span>` : ''}`;
   }
   const selected = state.levelingStep;
   const { cost, sale, netCost } = totals.get(state.levelingRoute.key);
   const { materials, missing, knownCost, total } = selected
-    ? priceLevelingPlan(selected, quotes, state.basis, inventory)
+    ? priceLevelingPlan(selected, quotes, basis, inventory)
     : cost;
   const showVendorBudget = !selected && routeHasSteps;
   $('leveling-vendor-budget').hidden = !showVendorBudget;
@@ -611,20 +652,34 @@ function renderLevelingPrices() {
   const craftNote = state.profile ? 'Intermediate costs use My Professions.' : 'Craft estimates assume you know the intermediate recipes.';
   $('leveling-shopping-note').textContent = !routeHasSteps ? '' : selected
     ? canCraft ? craftNote : 'Ingredients for this step’s estimated crafts.'
-    : state.levelingRoute.note;
+    : state.levelingRoute.key === 'budget' && state.levelingRoute.plan.path.key !== 'budget'
+      ? `Uses the ${state.levelingRoute.plan.path.name} steps. The list includes extra crafts and shared training fees.`
+      : state.levelingRoute.note;
   $('leveling-cost-note').textContent = [
     levelingMissingPrices(missing),
+    basis === 'market' && routeHasSteps ? 'Historical estimate. Choose Current listings to check quantities at each price.' : '',
     canCraft && craft.cost === null ? 'Craft estimate unavailable.' : '',
     !selected && routeHasSteps && !missing ? 'Includes materials, recipe purchases and training.' : '',
     showVendorBudget && netCost === null ? 'Net cost needs complete material and vendor prices.' : '',
   ].filter(Boolean).join(' ');
   const crafted = new Map(craft?.reagents.filter(reagent => reagent.craftQuantity > 0).map(reagent => [reagent.id, reagent]));
-  for (const { id, quantity, cost, source } of materials) {
+  for (const { id, quantity, cost, source, fills, availability, shortfall } of materials) {
     $(`leveling-need-${id}`).textContent = integer.format(quantity);
     const reagent = crafted.get(id);
+    const label = availability === 'short' ? `${integer.format(shortfall)} short`
+      : availability === 'truncated' ? 'More prices needed'
+        : availability === 'unknown' ? 'Quantity unverified'
+          : quantity === 0 ? 'On hand' : SOURCE_NAMES[source] ?? 'Unpriced';
     $(`leveling-price-${id}`).innerHTML = reagent
-      ? `<span class="leveling-price-compare"><span>Buy ${money(cost)}</span><span>Craft ${money(reagent.cost)}</span></span>`
-      : `${money(cost)}<small>${quantity === 0 ? 'On hand' : SOURCE_NAMES[source] ?? 'Unpriced'}</small>`;
+      ? `<span class="leveling-price-compare"><span>Buy ${money(cost)}${availability ? `<small>${label}</small>` : ''}</span><span>Craft ${money(reagent.cost)}</span></span>`
+      : `${money(cost)}<small>${label}</small>`;
+    const breakdown = $(`leveling-fills-${id}`);
+    breakdown.hidden = !fills?.length;
+    if (!breakdown.hidden) {
+      const open = breakdown.querySelector('details')?.open;
+      breakdown.innerHTML = `<details${open ? ' open' : ''}><summary>Purchase prices · ${integer.format(fills.length)} ${fills.length === 1 ? 'tier' : 'tiers'}</summary>
+        ${fills.map(fill => `<div>${integer.format(fill.units)} × ${money(fill.unit)}${fill.vendor ? ' from vendor' : ''}</div>`).join('')}</details>`;
+    }
     if (selected) {
       const details = $(`leveling-craft-${id}`);
       details.hidden = !reagent?.crafts.length;
@@ -633,6 +688,10 @@ function renderLevelingPrices() {
     }
   }
   updateLevelingCopy();
+  if (depth) {
+    depth.collect = null;
+    queueMicrotask(loadRequiredListings);
+  }
 }
 
 function updateLevelingCopy() {
@@ -646,7 +705,7 @@ async function copyLevelingShopping() {
   const route = state.levelingRoute;
   const step = state.levelingStep;
   const inventory = preferences.levelingInventory?.[profession];
-  const { materials, missing } = priceLevelingPlan(step ?? route.plan, state.market?.quotes, state.basis, inventory);
+  const { materials, missing } = priceLevelingPlan(step ?? route.plan, state.quotes, state.levelingBasis, inventory);
   const items = materials.filter(item => item.quantity > 0).sort((a, b) => byName.compare(a.name, b.name));
   const estimates = [`${$('leveling-cost-label').textContent} · ${$('leveling-cost').textContent}`];
   for (const id of ['leveling-vendor-budget', 'leveling-net-budget']) {
@@ -804,10 +863,77 @@ function marketDate(market) {
   return Number.isFinite(time) ? timestamp.format(time) : '';
 }
 
+// Collect only multi-unit orders that need a price ladder, separately for
+// each view. A single unit can use the minimum from the whole-house scan.
+function attachListings(market) {
+  const seconds = Date.parse(market.updatedAt) / 1000;
+  if (!market.hasBuyouts) {
+    state.depth = null;
+    state.quotes = market.quotes;
+    return;
+  }
+  if (state.depth?.seconds !== seconds) {
+    state.depth = {
+      seconds, books: readAuctionDepth(market.quotes.keys(), seconds),
+      ledger: new Set(), leveling: new Set(), collect: null, request: null,
+    };
+  }
+  const depth = state.depth;
+  function getBook(id) {
+    depth.collect?.add(id);
+    return depth.books.get(id);
+  }
+  state.quotes = new Map();
+  for (const [id, quote] of market.quotes) {
+    state.quotes.set(id, quote.lowest ? { ...quote, getBook } : quote);
+  }
+}
+
+async function loadRequiredListings() {
+  const { depth } = state;
+  if (!depth || !state.catalog || document.visibilityState !== 'visible') return;
+  const leveling = !$('leveling').hidden;
+  const status = $(leveling ? 'leveling-listings' : 'ledger-listings');
+  const ids = leveling ? depth.leveling : depth.ledger;
+  const key = [profession, leveling, ...ids].join(',');
+  if (depth.request?.key === key && Date.now() < depth.request.retryAt) return;
+  const request = depth.request = { key, retryAt: Infinity };
+  const active = () => depth === state.depth && depth.request === request && document.visibilityState === 'visible';
+  const remaining = [...ids].filter(id => !depth.books.has(id));
+  status.hidden = !remaining.length;
+  if (!remaining.length) return;
+  const progress = count => {
+    status.textContent = `Checking listing quantities · ${ids.size - remaining.length + count} of ${ids.size} items`;
+  };
+  progress(0);
+  await getAuctionDepth(remaining, depth.seconds, {
+    shouldContinue: active,
+    onProgress(books, count) {
+      progress(count);
+      for (const [id, book] of books) depth.books.set(id, book);
+      if (leveling && state.basis !== 'lowest') renderLevelingPrices();
+      else rebuildEntries();
+    },
+  });
+  if (!active()) {
+    if (depth.request === request) depth.request = null;
+    return;
+  }
+  const missing = remaining.some(id => !depth.books.has(id));
+  status.hidden = !missing;
+  if (missing) {
+    status.textContent = 'Some listing quantities are unavailable. Incomplete orders have no total.';
+    request.retryAt = Date.now() + MARKET_RETRY_INTERVAL;
+  }
+}
+
 function showMarket(market) {
   const alreadyShown = state.market?.quotes === market.quotes;
   state.market = market;
-  if (!alreadyShown) rebuildEntries();
+  if (!alreadyShown) {
+    attachListings(market);
+    rebuildEntries();
+  }
   else if (state.activeRecipe !== null) renderDetails(state.activeRecipe);
 }
 
@@ -864,7 +990,10 @@ async function loadMarket(force = false) {
 }
 
 function refreshVisibleMarket() {
-  if (document.visibilityState === 'visible') void loadMarket();
+  if (document.visibilityState === 'visible') {
+    void loadMarket();
+    void loadRequiredListings();
+  }
 }
 
 function renderCatalog(catalog) {
@@ -999,6 +1128,11 @@ $('leveling-content').addEventListener('input', ({ target: input }) => {
       other.removeAttribute('aria-invalid');
     }
     savePreferences();
+    const updated = buildScopedRoutes(state.levelingRange);
+    for (const route of state.levelingRoutes) {
+      const { plans, splits } = updated.find(candidate => candidate.key === route.key);
+      Object.assign(route, { plans, splits });
+    }
     renderLevelingPrices();
   } else {
     input.setAttribute('aria-invalid', 'true');
@@ -1124,12 +1258,12 @@ $('profile-form').addEventListener('submit', event => {
 
 function updateBasisHelp() {
   $('basis-help').textContent = $('basis').value === 'lowest'
-    ? 'Uses current lowest buyouts per unit. Quantities available at that price can vary.'
-    : 'Averages daily market prices from today and the previous four days (UTC), using days with data. Falls back to the current lowest buyout.';
+    ? 'Buy the cheapest available units first, then move up each price tier. Incomplete orders have no total. Sale estimates use the lowest listing.'
+    : 'Historical estimate for this view. Averages up to five daily market values, with current listings as a fallback. Historical prices do not check available quantities.';
 }
 
 function openSettings() {
-  $('basis').value = state.basis;
+  $('basis').value = $('leveling').hidden ? state.basis : state.levelingBasis;
   $('fee').value = (state.fee * 100).toFixed(2).replace(/\.?0+$/, '');
   updateBasisHelp();
   $('settings-dialog').showModal();
@@ -1142,9 +1276,9 @@ $('basis').addEventListener('change', updateBasisHelp);
 $('cancel-settings').addEventListener('click', () => $('settings-dialog').close());
 $('settings-form').addEventListener('submit', event => {
   event.preventDefault();
-  state.basis = $('basis').value;
+  const setting = $('leveling').hidden ? 'basis' : 'levelingBasis';
+  state[setting] = preferences[setting] = $('basis').value;
   state.fee = $('fee').valueAsNumber / 100;
-  preferences.basis = state.basis;
   (preferences.fees ??= {})[AUCTION_HOUSE_KEY] = state.fee;
   savePreferences();
   state.page = 1;
@@ -1165,6 +1299,8 @@ $('opportunity-weight').textContent = `At ${OPPORTUNITY_HALF_WEIGHT_VOLUME} esti
 const professionLinks = document.querySelectorAll('.site-nav [data-profession]');
 
 function resetProfessionView() {
+  if (state.depth) state.depth.request = null;
+  $('ledger-listings').hidden = $('leveling-listings').hidden = true;
   Object.assign(state, {
     catalog: null, entries: [], planMaterials: null, activeRecipe: null,
     levelingRoutes: [], levelingRoute: null, levelingStep: null,
@@ -1243,6 +1379,7 @@ function updateView() {
   for (const link of professionLinks) {
     link.hash = leveling ? 'leveling' : '';
   }
+  queueMicrotask(loadRequiredListings);
 }
 
 for (const link of professionLinks) {
