@@ -201,7 +201,7 @@ function matches(entry) {
   if (state.profitFilter === 'unpriced' && hasProfitEstimate(entry)) return false;
   if (!matchesRanges(entry, state.ranges)) return false;
   if (!state.query) return true;
-  const names = [recipe.name, recipe.outputName, recipe.effect, recipe.itemId, recipe.id, ...recipe.reagents.map(reagent => reagent.name)].join(' ').toLowerCase();
+  const names = [recipe.name, recipe.outputName, recipe.effect, recipe.buff, recipe.itemId, recipe.id, ...recipe.reagents.map(reagent => reagent.name)].join(' ').toLowerCase();
   return state.query.split(/\s+/).every(term => names.includes(term));
 }
 
@@ -233,6 +233,7 @@ function formatOpportunity({ score, method }) {
 
 function restrictionLabel(reason, recipe) {
   if (reason === 'profession') return `${recipe.profession} not selected`;
+  if (reason === 'unknown-skill') return 'Skill requirement unknown';
   if (reason === 'skill') return `Requires ${recipe.profession} ${recipe.skillApproximate ? '≈' : ''}${recipe.skill}`;
   if (reason === 'cooldown') return 'Cooldowns excluded';
   return '';
@@ -254,6 +255,7 @@ function renderRows() {
     const notes = [categoryOf(recipe)];
     const costOnly = buy.reason === 'non-item';
     if (recipe.effect) notes.push(recipe.effect);
+    if (recipe.buff) notes.push(recipe.buff);
     if (recipe.quantity > 1) notes.push(recipeYield(recipe));
     if (isLegacy(recipe)) notes.push('Legacy');
     else if (buy.reason === 'bound') notes.push('Bound');
@@ -338,7 +340,7 @@ function levelingPreparations(preparations) {
     <p class="leveling-reagents leveling-prep">Craft ${reagentLabel(item)}</p>`).join('');
 }
 
-function levelingStep({ from, to, yellow, recipe, crafts, materials, preparations, unlock, fee, alreadyLearned }) {
+function levelingStep({ from, to, yellow, recipe, crafts, materials, preparations, unlock, fee, alreadyLearned, rankNote }) {
   const source = unlock
     ? `${html(unlock.source)} · <a href="${html(unlock.link)}" target="_blank" rel="noopener">${itemLabel(unlock.items[0].id, unlock.items[0].name)}</a>`
     : fee ? `Trainer · ${money(fee)}` : alreadyLearned ? 'Learned earlier in this route' : 'Learned with profession';
@@ -350,6 +352,7 @@ function levelingStep({ from, to, yellow, recipe, crafts, materials, preparation
         <span class="leveling-crafts">${to > yellow ? '≈' : ''}${integer.format(crafts)} crafts</span>
       </div>
       <p class="leveling-source">${source}${recipe.station ? ` · ${html(recipe.station)}` : ''}</p>
+      ${rankNote ? `<p class="leveling-source">${html(rankNote)}</p>` : ''}
       <p class="leveling-reagents">${materials.map(reagentLabel).join(' · ')}</p>
       <div id="leveling-preparation-${from}">${levelingPreparations(preparations)}</div>
     </div>
@@ -808,6 +811,7 @@ function renderDetails(id) {
   const notes = [categoryOf(recipe)];
   if (reason !== 'non-item') notes.push(recipeYield(recipe));
   if (recipe.effect) notes.push(recipe.effect);
+  if (recipe.buff) notes.push(recipe.buff);
   if (recipe.skill != null) notes.unshift(`Skill ${recipe.skillApproximate ? '≈' : ''}${integer.format(recipe.skill)}`);
   if (recipe.specialization) notes.push(recipe.specialization);
   if (recipe.cooldownSeconds) notes.push(`${craftingTime(recipe.cooldownSeconds)} cooldown`);

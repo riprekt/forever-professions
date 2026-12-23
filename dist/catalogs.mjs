@@ -5,6 +5,7 @@ export const PROFESSIONS = new Map([
   ['alchemy', 'Alchemy'],
   ['enchanting', 'Enchanting'],
   ['leatherworking', 'Leatherworking'],
+  ['cooking', 'Cooking'],
 ]);
 
 // Mining and First Aid supply materials without adding ledger tabs.

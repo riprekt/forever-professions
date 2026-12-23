@@ -27,6 +27,7 @@ export function profileRestriction(recipe, profile) {
   if (!profile) return null;
   const skill = profile.skills[recipe.profession];
   if (skill === undefined) return 'profession';
+  if (skill !== null && recipe.skill === null) return 'unknown-skill';
   if (skill !== null && recipe.skill > skill) return 'skill';
   if (!profile.allowCooldowns && recipe.cooldownSeconds > 0) return 'cooldown';
   return null;

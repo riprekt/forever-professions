@@ -2,7 +2,9 @@ import { priceReagent } from './market.mjs';
 import { VENDOR_SELL_PRICES } from './vendor-prices.mjs';
 
 export const FULL_LEVELING_RANGE = { current: 1, target: 300 };
-const RANK_FEES = [[1, 10], [75, 500], [150, 5_000], [225, 50_000]];
+const DEFAULT_RANKS = [
+  { cap: 1, fee: 10 }, { cap: 75, fee: 500 }, { cap: 150, fee: 5_000 }, { cap: 225, fee: 50_000 },
+];
 
 export function isLevelingRange(range) {
   const { current, target } = range ?? {};
@@ -41,6 +43,7 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
   const steps = [];
   const tools = path.tools ?? [];
   let routeSkill = 1;
+  let rankFees = 0;
   let recipeFees = 0;
 
   function prepareTools(recipe, preparations, skill) {
@@ -132,6 +135,13 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
     const from = Math.max(start, current);
     const to = Math.min(step.to, target);
     if (from < to) {
+      // Include rank purchases and quest supplies only when advancing beyond the cap.
+      const ranks = (path.ranks ?? DEFAULT_RANKS).filter(rank => from <= rank.cap && rank.cap < to);
+      for (const rank of ranks) {
+        rankFees += rank.fee ?? 0;
+        for (const item of rank.items ?? []) addMaterial(shopping, item, item.quantity);
+      }
+      const rankNote = ranks.map(rank => rank.note).filter(Boolean).join(' ');
       const crafts = estimatedCrafts(from, to, yellow, gray);
       const ingredients = new Map();
       for (const item of recipe.reagents) addMaterial(ingredients, item, item.quantity * crafts);
@@ -149,7 +159,7 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
       recipeFees += fee;
       learned.add(id);
       usedRecipes.add(id);
-      steps.push({ ...step, from, to, recipe, crafts, materials, unlock, fee, alreadyLearned, preparations: [...preparations.values()] });
+      steps.push({ ...step, from, to, recipe, crafts, materials, rankNote, unlock, fee, alreadyLearned, preparations: [...preparations.values()] });
     }
     if (prep && (craftIntermediates ? craftIntermediates.has(id) : !path.buyIntermediates)) {
       prepRecipes.set(recipe.itemId, { recipe, fee: step.fee ?? 0 });
@@ -170,7 +180,7 @@ export function buildLevelingPlan(path, recipes, range = FULL_LEVELING_RANGE, cr
     recipeCount: usedRecipes.size,
     craftCount: steps.reduce((total, step) => total + step.crafts +
       step.preparations.reduce((subtotal, prep) => subtotal + prep.crafts, 0), 0),
-    rankFees: RANK_FEES.reduce((sum, [cap, fee]) => current <= cap && cap < target ? sum + fee : sum, 0),
+    rankFees,
     recipeFees,
   };
 }

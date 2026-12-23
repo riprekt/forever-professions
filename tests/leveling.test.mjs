@@ -22,10 +22,11 @@ function completeQuotes(plans) {
   return new Map(plans.flatMap(plan => plan.materials.map(({ id }) => [id, { market: 100, lowest: 100 }])));
 }
 
-test('purchased recipe items have icons in every leveling route', () => {
+test('purchased recipes and rank supplies have icons in every leveling route', () => {
   for (const profession of Object.keys(LEVELING_PATHS)) {
-    for (const { steps } of getLevelingRoutes(profession)) {
-      for (const { id, name } of steps.flatMap(step => step.unlock?.items ?? [])) {
+    for (const { steps, ranks = [] } of getLevelingRoutes(profession)) {
+      const purchases = steps.flatMap(step => step.unlock?.items ?? []);
+      for (const { id, name } of [...purchases, ...ranks.flatMap(rank => rank.items ?? [])]) {
         assert.ok(itemIconFiles[id] > 0, `Missing icon for ${name} (${id})`);
       }
     }
@@ -254,6 +255,48 @@ test('Budget Leatherworking can craft belts from scraps while buying cured hides
   assert.deepEqual(plan.steps[0].preparations.map(({ id, quantity }) => [id, quantity]), [[2318, 120], [4246, 20]]);
 });
 
+test('Cooking uses a fire and prices the Expert Cookbook and Artisan quest instead of trainer fees', () => {
+  for (const path of getLevelingRoutes('cooking')) {
+    const plan = route('cooking', path);
+    assert.equal(plan.rankFees, 600);
+    assert.ok(plan.steps.every(step => step.recipe.station === 'Cooking Fire'));
+    assert.match(plan.steps.find(step => step.from <= 150 && step.to > 150).rankNote, /Expert Cookbook/);
+    assert.match(plan.steps.find(step => step.from === 225).rankNote, /Clamlette Surprise/);
+    const quantities = new Map(plan.materials.map(({ id, quantity }) => [id, quantity]));
+    assert.deepEqual([16072, 12207, 7974, 8932].map(id => quantities.get(id)), [1, 12, 10, 20]);
+  }
+});
+
+test('Cooking only adds rank requirements when crossing a cap and credits owned quest supplies', () => {
+  const scoped = (current, target) => route('cooking', undefined, { current, target });
+  assert.equal(scoped(1, 2).rankFees, 100);
+  assert.equal(scoped(75, 76).rankFees, 500);
+  for (const plan of [scoped(76, 150), scoped(151, 225), scoped(226, 300), scoped(225, 225)]) {
+    assert.equal(plan.rankFees, 0);
+    assert.equal(plan.materials.some(item => [16072, 12207, 7974, 8932].includes(item.id)), false);
+    assert.ok(plan.steps.every(step => !step.rankNote));
+  }
+  const expert = scoped(150, 151);
+  const bookCost = quotes => priceLevelingPlan(expert, quotes, 'market').materials.find(item => item.id === 16072).cost;
+  assert.equal(bookCost(new Map()), 10_000);
+  assert.equal(bookCost(new Map([[16072, { market: 7_000 }]])), 7_000);
+
+  const artisan = scoped(225, 226);
+  const { materials } = priceLevelingPlan(artisan, new Map(), 'market', { 12207: 12, 7974: 5, 8932: 8 });
+  const remaining = id => materials.find(item => item.id === id);
+  assert.deepEqual([12207, 7974, 8932].map(id => remaining(id).quantity), [0, 5, 12]);
+  assert.equal(remaining(8932).cost, 12 * 800);
+  assert.equal(artisan.rankFees, 0);
+});
+
+test('the bound Roast Raptor recipe is bought from a vendor on the cook', () => {
+  const [raptor] = budgetPlans('cooking', { current: 175, target: 225 });
+  const { materials } = priceLevelingPlan(raptor, new Map([[12228, { market: 1 }]]), 'market');
+  const recipe = materials.find(item => item.id === 12228);
+  assert.equal(recipe.source, 'vendor');
+  assert.equal(recipe.cost, 5_000);
+});
+
 test('Budget compares remaining costs after using saved inventory, including unpriced stock', () => {
   const plans = budgetPlans('alchemy');
   const quotes = completeQuotes(plans);
@@ -355,7 +398,7 @@ test('Runecloth Shoulders can price bolts and the raw cloth for the whole range 
 });
 
 test('the alternative routes reach 300 with distinct cost and craft tradeoffs', () => {
-  for (const profession of ['tailoring', 'blacksmithing', 'alchemy', 'enchanting', 'leatherworking']) {
+  for (const profession of ['tailoring', 'blacksmithing', 'alchemy', 'enchanting', 'leatherworking', 'cooking']) {
     const [simple, budget, fastest] = getLevelingRoutes(profession).map(path => route(profession, path));
     for (const plan of [simple, budget, fastest]) {
       assert.equal(plan.steps[0].from, 1);

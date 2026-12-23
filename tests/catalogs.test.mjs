@@ -57,6 +57,67 @@ test('a failed supporting catalog leaves the active ledger available and can be 
   assert.equal(recovered.recipes, partial.recipes);
 });
 
+test('Cooking shares one catalog of item recipes with icons, materials and distinct legacy entries', () => {
+  const catalog = catalogs.get('cooking');
+  const { recipes, materialRecipes } = catalog;
+  assert.equal(PROFESSION_NAMES.filter(name => name === 'Cooking').length, 1);
+  assert.deepEqual(materialRecipes.filter(r => r.profession === 'Cooking'), recipes);
+  assert.equal(new Set(recipes.map(r => r.id)).size, recipes.length);
+  for (const r of recipes) {
+    assert.ok(itemIconFiles[r.itemId] && r.quantity > 0, r.name);
+    for (const item of r.reagents) assert.ok(itemIconFiles[item.id] && ITEM_QUALITIES[item.id], item.name);
+  }
+  const campfire = recipe(catalog, 1229737);
+  assert.equal(campfire.itemId, 279981);
+  assert.deepEqual(campfire.tools, ['Flint and Tinder']);
+  assert.equal(recipe(catalog, 1225763).availability, 'legacy');
+});
+
+test('food bonuses leave auction sales intact and vendor prices use individual units', () => {
+  const catalog = catalogs.get('cooking');
+  const soup = recipe(catalog, 18243);
+  assert.equal(soup.station, 'Cooking Fire');
+  assert.match(soup.buff, /22 Spell Damage/);
+  const quotes = new Map([[13759, { market: 100 }], [13931, { market: 200, soldPerDay: 4 }]]);
+  const sale = getEconomics(soup, quotes);
+  assert.equal(sale.cost, 105);
+  assert.equal(sale.profit, 85);
+  assert.equal(sale.soldPerDay, 4);
+  const kabob = recipe(catalog, 2549);
+  assert.equal(kabob.quantity, 3);
+  assert.equal(getEconomics(kabob, new Map([[1015, { market: 10 }]])).cost, 22);
+  assert.equal(getEconomics(recipe(catalog, 7755), new Map()).cost, null);
+});
+
+test('an Iron Oven batch makes five chops using one unit of Alchemy rocket fuel', () => {
+  const catalog = catalogs.get('cooking');
+  const chops = recipe(catalog, 25659);
+  assert.equal(chops.station, 'Iron Oven');
+  const quotes = new Map([
+    [21023, { market: 100 }], [21024, { market: 100 }], [8150, { market: 10 }],
+    [9061, { market: 200 }], [4625, { market: 10 }], [9260, { market: 20 }],
+  ]);
+  const { entries: [entry] } = buildLedger({ ...catalog, recipes: [chops] }, quotes);
+  assert.equal(entry.buy.revenue, 500);
+  assert.equal(entry.buy.cost, 350);
+  assert.equal(entry.cheapest.cost, 220);
+  const fuel = line(entry.cheapest, 9061);
+  assert.equal(fuel.crafts[0].profession, 'Alchemy');
+  assert.equal(fuel.surplus, 1);
+});
+
+test('an unverified Cooking recipe cannot pass a skill limit or earn a sale estimate', () => {
+  const catalog = catalogs.get('cooking');
+  const stew = recipe(catalog, 1255241);
+  assert.equal(stew.availability, 'client');
+  const quotes = new Map([[stew.itemId, { market: 1000 }]]);
+  const profile = { skills: { Cooking: 100 }, allowCooldowns: true };
+  const { entries: [entry] } = buildLedger({ ...catalog, recipes: [stew] }, quotes, { profile });
+  assert.equal(entry.restriction, 'unknown-skill');
+  assert.equal(entry.buy.reason, 'unknown-binding');
+  assert.equal(entry.buy.revenue, null);
+});
+
 test('Leatherworking shares one catalog across professions and separates legacy patterns', () => {
   const { recipes, materialRecipes } = catalogs.get('leatherworking');
   assert.equal(PROFESSION_NAMES.filter(name => name === 'Leatherworking').length, 1);

@@ -35,12 +35,16 @@ const ragePotion = {
 };
 const greaterArcaneProtection = auctionRecipe(13497, 'Recipe: Greater Arcane Protection Potion', 'recipe-greater-arcane-protection-potion');
 
-function vendorFormula(id, name, vendor, vendorBuy, vendorOnly = false) {
+function vendorRecipe(id, name, vendor, vendorBuy, vendorOnly = false) {
   return {
     source: `Vendor · ${vendor}`,
     link: `https://www.wowhead.com/forever/item=${id}`,
-    items: [{ id, name: `Formula: ${name}`, quantity: 1, vendorBuy, vendorOnly }],
+    items: [{ id, name, quantity: 1, vendorBuy, vendorOnly }],
   };
+}
+
+function vendorFormula(id, name, vendor, vendorBuy, vendorOnly) {
+  return vendorRecipe(id, `Formula: ${name}`, vendor, vendorBuy, vendorOnly);
 }
 
 const lesserIntellect = vendorFormula(6349, 'Enchant 2H Weapon - Lesser Intellect', 'Kithas or Tilli Thistlefuzz', 500);
@@ -63,6 +67,17 @@ const runicLeatherHeadband = {
 };
 const tooledLeatherBoots = auctionRecipe(252865, 'Pattern: Tooled Leather Boots', 'pattern-tooled-leather-boots');
 const blueSuedeBracers = auctionRecipe(252888, 'Pattern: Blue Suede Bracers', 'pattern-blue-suede-bracers');
+
+const brilliantSmallfish = vendorRecipe(6325, 'Recipe: Brilliant Smallfish', 'Sewa Mistrunner or Catherine Leland', 40);
+const slitherskinMackerel = vendorRecipe(6326, 'Recipe: Slitherskin Mackerel', 'Zansoa or Tansy Puddlefizz', 40);
+const longjawMudSnapper = vendorRecipe(6328, 'Recipe: Longjaw Mud Snapper', 'Naal Mistrunner or Tansy Puddlefizz', 400);
+const rainbowFinAlbacore = vendorRecipe(6368, 'Recipe: Rainbow Fin Albacore', 'Shankys or Catherine Leland', 400);
+const bristleWhiskerCatfish = vendorRecipe(6330, 'Recipe: Bristle Whisker Catfish', 'Naal Mistrunner or Catherine Leland', 1_200);
+const mithrilHeadTrout = vendorRecipe(17062, 'Recipe: Mithril Head Trout', 'Shankys or Tansy Puddlefizz', 2_200);
+const roastRaptor = vendorRecipe(12228, 'Recipe: Roast Raptor', 'Keena or Hammon Karwn', 5_000, true);
+const filetOfRedgill = vendorRecipe(13941, 'Recipe: Filet of Redgill', 'Kelsey Yance', 16_000);
+const spottedYellowtail = vendorRecipe(13939, 'Recipe: Spotted Yellowtail', 'Gikkix', 16_000);
+const nightfinSoup = vendorRecipe(13945, 'Recipe: Nightfin Soup', 'Gikkix', 20_000);
 
 export const LEVELING_PATHS = {
   tailoring: {
@@ -202,6 +217,36 @@ export const LEVELING_PATHS = {
       { id: 19082, to: 300, yellow: 285, gray: 305, unlock: runicLeatherHeadband },
     ],
   },
+  cooking: {
+    trainers: 'https://www.wow-professions.com/forever/cooking-trainers',
+    note: 'Use a cooking fire. This route keeps making Filet of Redgill to 300, so expect more attempts near the end.',
+    ranks: [
+      { cap: 1, fee: 100 },
+      { cap: 75, fee: 500, note: 'Learn Journeyman Cooking at skill 50 or higher to advance past 75.' },
+      {
+        cap: 150,
+        note: 'Read the Expert Cookbook at skill 125 or higher to advance past 150. Wulan in Desolace and Shandrina in Ashenvale sell it.',
+        items: [{ id: 16072, name: 'Expert Cookbook', quantity: 1, vendorBuy: 10_000 }],
+      },
+      {
+        cap: 225,
+        note: 'At level 35 and Cooking 225, bring 12 Giant Eggs, 10 Zesty Clam Meat and 20 Alterac Swiss to Dirge Quikcleave in Gadgetzan for Clamlette Surprise.',
+        items: [
+          { id: 12207, name: 'Giant Egg', quantity: 12 },
+          { id: 7974, name: 'Zesty Clam Meat', quantity: 10 },
+          { id: 8932, name: 'Alterac Swiss', quantity: 20, vendorBuy: 800 },
+        ],
+      },
+    ],
+    steps: [
+      { id: 7751, to: 50, yellow: 45, gray: 85, unlock: brilliantSmallfish },
+      { id: 7753, to: 100, yellow: 90, gray: 130, unlock: longjawMudSnapper },
+      { id: 7755, to: 150, yellow: 140, gray: 180, unlock: bristleWhiskerCatfish },
+      { id: 6500, to: 175, yellow: 165, gray: 205, fee: 300 },
+      { id: 20916, to: 225, yellow: 215, gray: 255, unlock: mithrilHeadTrout },
+      { id: 18241, to: 300, yellow: 265, gray: 305, unlock: filetOfRedgill },
+    ],
+  },
 };
 
 const runeclothHeadband = auctionRecipe(14498, 'Pattern: Runecloth Headband', 'pattern-runecloth-headband');
@@ -211,6 +256,7 @@ const finishWithBracers = [
   { to: 275 },
   { id: 1255019, to: 300, yellow: 295, gray: 315, unlock: blueSuedeBracers },
 ];
+const nightfinSoupStep = { id: 18243, to: 300, yellow: 290, gray: 330, unlock: nightfinSoup };
 const alternatives = {
   tailoring: {
     budget: {
@@ -516,17 +562,54 @@ const alternatives = {
       },
     },
   },
+  cooking: {
+    budget: {
+      note: 'Use a cooking fire. Buy the bound Roast Raptor recipe on your cook. Gikkix in Tanaris sells the final two recipes.',
+      changes: {
+        7751: [{ id: 7752, to: 50, yellow: 45, gray: 85, unlock: slitherskinMackerel }],
+        7753: [{ id: 7827, to: 100, yellow: 90, gray: 130, unlock: rainbowFinAlbacore }],
+        20916: [{ id: 15855, to: 225, yellow: 215, gray: 255, unlock: roastRaptor }],
+        18241: [
+          { id: 18238, to: 285, yellow: 265, gray: 305, unlock: spottedYellowtail },
+          nightfinSoupStep,
+        ],
+      },
+    },
+    fastest: {
+      note: 'Use a cooking fire. Switch recipes earlier for reliable skill gains. Buy both Spotted Yellowtail and Nightfin Soup from Gikkix in Tanaris.',
+      changes: {
+        7751: [
+          { id: 2538, to: 45, yellow: 45, gray: 85 },
+          { id: 2539, to: 50, yellow: 50, gray: 90, fee: 50 },
+        ],
+        7753: [
+          { id: 6499, to: 90, yellow: 90, gray: 130, fee: 100 },
+          { id: 2546, to: 100, yellow: 120, gray: 160, fee: 150 },
+        ],
+        7755: [{ to: 140 }],
+        20916: [
+          { to: 215 },
+          { id: 21175, to: 225, yellow: 240, gray: 280, fee: 4_000 },
+        ],
+        18241: [
+          { id: 18238, to: 265, yellow: 265, gray: 305, unlock: spottedYellowtail },
+          nightfinSoupStep,
+        ],
+      },
+    },
+  },
 };
 
 export function getLevelingRoutes(profession) {
-  const { steps, note, tools } = LEVELING_PATHS[profession];
+  const { steps, note, tools, ranks } = LEVELING_PATHS[profession];
   return [
-    { key: 'simple', name: 'Fewer recipes', steps, note, tools },
+    { key: 'simple', name: 'Fewer recipes', steps, note, tools, ranks },
     ...Object.entries(alternatives[profession]).map(([key, { changes, buyIntermediates, optionalPrep, note: routeNote }]) => ({
       key,
       name: key === 'budget' ? 'Budget' : 'Fastest',
       note: routeNote ?? note,
       tools,
+      ranks,
       buyIntermediates,
       optionalPrep,
       steps: steps.flatMap(step => changes[step.id]?.map(change => change.id ? change : { ...step, ...change }) ?? step),
